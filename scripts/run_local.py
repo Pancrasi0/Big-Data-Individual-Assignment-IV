@@ -11,7 +11,7 @@ The workers talk over the loopback interface, so this measures the framework and
 not a real network (see the report).
 
 Usage:
-  python3 scripts/run_local.py                 # full study (about 1 h per launch on a 6-core PC)
+  python3 scripts/run_local.py                 # full study (estimate: 30-45 min per launch on a 6-core PC)
   python3 scripts/run_local.py --quick         # 2-minute check that everything works
 """
 
