@@ -1,0 +1,14 @@
+out/
+lib/
+*.class
+__pycache__/
+results_quick/
+*.zip
+*.tar.gz
+report/latex/*.aux
+report/latex/*.log
+report/latex/*.out
+report/latex/*.toc
+report/latex/*.fls
+report/latex/*.fdb_latexmk
+report/latex/*.synctex.gz

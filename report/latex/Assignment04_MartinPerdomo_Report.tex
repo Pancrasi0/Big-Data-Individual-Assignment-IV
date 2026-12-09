@@ -1,0 +1,289 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{mathpazo}
+\renewcommand{\ttdefault}{pcr}
+\usepackage[english]{babel}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{makecell}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xurl}
+
+\captionsetup{font=small,labelfont=bf}
+\setlist{itemsep=2pt,topsep=4pt}
+\newcommand{\code}[1]{\texttt{#1}}
+\renewcommand{\arraystretch}{1.12}
+
+% Text that can only be written once the measurements exist. Every \pending must be gone before submission.
+\newcommand{\pending}[1]{{\color{red}\itshape [PENDING: #1]}}
+
+% Tables and figures written by scripts/analyze.py --report local|cluster.
+\newcommand{\generated}{generated}
+\newcommand{\inputgenerated}[2]{%
+  \IfFileExists{\generated/#1}{\input{\generated/#1}}{\pending{#2 (run \code{analyze.py --report})}}}
+\newcommand{\figuregenerated}[3]{%
+  \IfFileExists{\generated/#1}{\includegraphics[width=#2\linewidth]{\generated/#1}}{\pending{#3}}}
+
+\title{\textbf{Assignment 4 --- Distributed Matrix Multiplication with Hazelcast}\\[4pt]
+\large How a row-block distributed multiplication scales with workers, and where its time goes}
+\author{Pablo Martín Perdomo\\[2pt]
+\small Big Data $\cdot$ Grado en Ciencia e Ingeniería de Datos $\cdot$ Universidad de Las Palmas de Gran Canaria}
+\date{Assignment 4 $\cdot$ \pending{date of the measurements}}
+
+\begin{document}
+\sloppy
+\maketitle
+
+\begin{abstract}
+\noindent We implemented a distributed dense matrix multiplication in Java on the Hazelcast in-memory computing platform and measured how it scales with the number of workers. The rows of $A$ are split into one contiguous block per worker, every worker receives the whole of $B$, computes its rows of $C$ with the i-k-j kernel of Assignment~3 and returns them; the coordinator times the three phases (distribute, compute, collect) separately. The distributed result is bit-identical to the sequential kernel for every layout. We compare it with the basic i-j-k method of Assignment~1 and the sequential and shared-memory parallel methods of Assignment~3 on identical 64-bit inputs, in 3 independent launches per configuration (5 repetitions each; medians of the launch medians reported). \pending{main results of experiment L (one machine, $n = 1000$--$3000$, layouts $W\times T$): end-to-end speedup, share of communication, ratio to the parallel method at equal threads, memory}. \pending{main results of experiment M (2--3 machines), or the statement that it was not run}. The conclusions hold for the tested machines, network, JVM and partitioning.
+\end{abstract}
+
+\section{Introduction and objective}
+
+Assignment~3 showed that, on one machine, splitting the rows of $C$ among threads gives a nearly linear speedup up to the physical cores. A single machine, however, bounds both the cores and the memory available. Distributed frameworks remove that bound by running the computation on several processes or machines, at the price of moving data between them. This report is Assignment~4 of Big Data: a controlled study of a distributed matrix multiplication, built on the row partitioning and the kernel of Assignment~3, so that the only new factor is distribution.
+
+\paragraph{Research question.} How does a row-block distributed matrix multiplication on Hazelcast scale with the number of workers, and how much of its end-to-end time is computation, data distribution, result collection and framework overhead --- compared with the sequential and the shared-memory parallel versions on the same hardware?
+
+\paragraph{Working hypotheses} (predictions from the cost model of Section~\ref{sec:model}; Section~\ref{sec:hyp} compares them with the results):
+\begin{itemize}
+  \item[H1.] The compute phase scales almost like the parallel method of Assignment~3: with $W\cdot T$ cores, its time is close to $T_{\mathrm{seq}}/(W\cdot T)$ up to the physical cores.
+  \item[H2.] The data sent grows with $W$ (B is sent once per worker), so the distribution phase grows with $W$ and the end-to-end speedup stays clearly below the compute speedup.
+  \item[H3.] The share of time spent moving data falls as $n$ grows, because computation grows as $n^3$ and data as $n^2$.
+  \item[H4.] On one machine, the distributed method is slower than the parallel method with the same number of threads, and among the layouts that use all cores ($W\cdot T = P$) fewer workers with more threads are faster.
+  \item[H5.] The workers together hold about $(W+2)\cdot 8n^2$ bytes of matrix data, against $3\cdot 8n^2$ for one JVM, so distributed memory use grows with $W$.
+  \item[H6.] Over a real network (experiment M) the transfer of $B$ dominates the end-to-end time for the tested sizes, so adding machines helps only if the network is fast enough relative to the computation saved.
+\end{itemize}
+
+\section{Background and references}
+
+\paragraph{Distributed matrix multiplication.} The product $C = AB$ of two $n\times n$ matrices needs $n^3$ multiply-adds and touches $3n^2$ values. Distributed algorithms differ in how they partition the three matrices. A one-dimensional (row) decomposition gives each of $W$ workers a block of rows of $A$ and of $C$; every worker then needs all of $B$, so $B$ is replicated~\cite{kumar}. Two-dimensional decompositions --- Cannon's algorithm~\cite{cannon}, Fox's algorithm~\cite{fox} and SUMMA~\cite{summa} --- split all three matrices into blocks on a $\sqrt{W}\times\sqrt{W}$ grid and move blocks of $A$ and $B$ in rounds, so each worker receives only $O(n^2/\sqrt{W})$ values instead of $O(n^2)$. The row decomposition was chosen here because it reuses the partitioning and the kernel of Assignment~3 unchanged, gives bit-identical results, and makes the communication volume easy to state; its replication of $B$ is precisely the cost this study measures.
+
+\paragraph{Communication cost.} A common model charges a message of $m$ bytes $\alpha + m/\beta$: a latency $\alpha$ and a bandwidth $\beta$~\cite{hockney}. Shared-memory threads (Assignment~3) pay no such cost: they read $B$ in place.
+
+\paragraph{Hazelcast.} Hazelcast is an in-memory data grid and computing platform for the JVM~\cite{hzdocs}. A \emph{member} is a JVM that joins the cluster; a \emph{client} connects to the members without holding cluster data. Its distributed \code{IExecutorService} runs a \code{Callable} on a chosen member (\code{submitToMember}) and returns a \code{Future}~\cite{hzexecutor}. Tasks and results are serialized; an \code{IdentifiedDataSerializable} class writes its fields explicitly (here, raw \code{double} arrays) and is identified by a factory id and a class id instead of its class name, which Hazelcast recommends for faster serialization~\cite{hzserial}.
+
+\subsection{Cost model of this implementation}\label{sec:model}
+
+With $W$ workers of $T$ threads each, one multiplication moves $8n^2(1+W)$ bytes to the workers (the rows of $A$ once, $B$ once per worker) and $8n^2$ bytes back. Ignoring overlap and latency,
+\[
+T_{\mathrm{end\text{-}to\text{-}end}} \approx \underbrace{\frac{8n^2(1+W)}{\beta_{\mathrm{out}}}}_{\text{distribute}} + \underbrace{\frac{T_{\mathrm{seq}}(n)}{W\,T\,\varepsilon}}_{\text{compute}} + \underbrace{\frac{8n^2}{\beta_{\mathrm{in}}}}_{\text{collect}},
+\]
+where $\varepsilon \le 1$ is the parallel efficiency inside the workers and $\beta$ is the effective rate at which the coordinator serializes and sends (or receives and copies) data. Compute falls as $1/(WT)$ and grows as $n^3$; distribution grows with $W$ and as $n^2$. Hence H2 and H3. Because all sends leave from one coordinator, the distribution phase cannot become faster with more workers, whatever the network.
+
+\section{Methodology}
+
+\subsection{Implementations}
+
+All methods use the same flat row-major \code{double[]} layout, the same inputs and the same verification.
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+Method & Description \\
+\midrule
+\code{ijk\_basic} & Basic triple loop of Assignment~1 (i-j-k order, one dot product per element). In Assignment~1 it used \code{int[][]}; here it uses the layout and inputs of the other methods. \\
+\code{ikj\_sequential} & i-k-j kernel of Assignment~3 over all $n$ rows (the baseline $T_{\mathrm{seq}}$). \\
+\code{ikj\_parallel} & Parallel method of Assignment~3: rows of $C$ split into $p$ contiguous chunks, one task per thread of a fixed pool. \\
+\code{ikj\_distributed} & This assignment: the same kernel on $W$ Hazelcast workers with $T$ threads each (layout $W\times T$). With $T = 1$ a worker runs the sequential kernel on its block, otherwise the parallel method. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Distributed design.} The \emph{coordinator} is a Hazelcast client: it generates $A$ and $B$, holds $C$, and computes nothing. Each \emph{worker} is a Hazelcast member in its own JVM. The $n$ rows are split into $W$ contiguous blocks whose lengths differ by at most one row. One multiplication has three phases, each ended by a barrier (the coordinator waits for every worker):
+\begin{enumerate}
+  \item \textbf{Distribute.} For each worker $w$ the coordinator copies rows $R_w$ of $A$ and sends them, together with the whole of $B$, in a \code{StoreBlockTask} submitted to that worker; the worker keeps the data in the user context of its Hazelcast instance and allocates its rows of $C$.
+  \item \textbf{Compute.} A \code{ComputeBlockTask} makes each worker compute $C_{R_w} = A_{R_w} B$ with the i-k-j kernel and return the kernel time it measured.
+  \item \textbf{Collect.} A \code{CollectBlockTask} returns $C_{R_w}$ and frees the worker's data; the coordinator copies each block into $C$.
+\end{enumerate}
+Workers are used in the order of the \code{--members} list; a run with $W$ workers uses the first $W$. Because every element of $C$ is accumulated in the same order as in the sequential kernel, the result is bit-identical to it. A separate cluster-setup time (starting the client and waiting for the workers) is recorded but is outside the end-to-end time.
+
+\paragraph{Reuse.} The kernel, the row partitioning, the parallel method, the input generator, the tolerance, the verification and the statistics come from Assignment~3 (repository \code{Pancrasi0/-Big-Data-Individual-Assignment-III}, commit \code{8e94441}); the basic algorithm from Assignment~1 (\code{Pancrasi0/BigDataIndividualAssignement}, commit \code{1d14b22}).
+
+\subsection{Inputs}
+
+Matrix $A$ is generated with \code{java.util.Random} and seed 42, $B$ with seed 43; values are uniform in $[1, 2)$ and stored as 64-bit floating point. Every method and configuration uses exactly the same matrices. Sizes: $n = 1000$, 2000 and 3000 for every method except \code{ijk\_basic}, which is measured for $n = 1000$ and 2000 only because it is several times slower.
+
+\subsection{Experiments and environment}
+
+\paragraph{Experiment L (one machine).} Everything runs on one machine with $P$ physical cores: the coordinator and $W$ worker JVMs talk over the loopback interface. The parallel method is measured with $p$ = every divisor of $P$; the distributed method with the layouts $W\times 1$ for every divisor $W$ of $P$ (strong scaling with single-threaded workers) and every split $W\times T$ with $W\cdot T = P$ (all cores used, different mix of processes and threads). This is a \emph{local execution with multiple workers}: it measures the framework, serialization and process overhead, but not inter-machine network performance or multi-machine memory capacity. \pending{confirm that the instructor permits the local execution, or state that it is used only as a complement to experiment M}.
+
+\paragraph{Experiment M (several machines).} \pending{describe the 2--3 machines and the network (cable or Wi-Fi, speed); or state that it was not possible and remove the experiment-M parts}. One worker runs on every machine with $T$ = its physical cores; the coordinator runs on the first machine, which also hosts worker~1. The baselines are measured on the coordinator's machine.
+
+\begin{table}[H]
+\centering\small
+\caption{Environment of experiment L, from \code{environment.txt} (written by the first JVM).}\label{tab:envL}
+\inputgenerated{local/table_environment.tex}{environment table of experiment L}
+\end{table}
+
+\paragraph{JVM settings.} Single-JVM methods: \code{-Xms4g -Xmx4g -XX:+UseParallelGC} (as in Assignment~3). Coordinator: \code{-Xms3g -Xmx3g -XX:+UseParallelGC}. Workers: \code{-Xmx1536m -XX:+UseParallelGC} (no fixed minimum, because up to $P$ workers share one machine; \code{-Xmx2g} in experiment M). Coordinator and workers also get the \code{--add-opens} flags that Hazelcast recommends. Hazelcast~5.7.0 Community Edition, TCP/IP discovery (no multicast), phone-home disabled, executor pool of 2 threads per member.
+
+\subsection{Correctness}
+
+Every benchmark first runs 439 self-tests: a known $2\times2$ product, identity and zero matrices, random matrices ($n = 1$ to $129$) against an independent \code{double[][]} reference, bit-identity of every i-k-j variant with the sequential result, and row blocks multiplied separately and reassembled (1, 2, 3 and 5 blocks), which must give exactly the whole product. Before measuring, the coordinator also validates the distributed method on the real workers, for every worker count used: identity, zero and random matrices ($n = 1$, 2, 7, 64, 130, including fewer rows than workers) must be bit-identical to the sequential kernel. Floating-point values are compared with $|x - y| \le 10^{-12} + 10^{-9}\max(|x|,|y|)$, as in Assignment~3; only the basic i-j-k method, which adds in another order, needs it. Every measured configuration is verified with Freivalds' test~\cite{freivalds} and summarised by a checksum of $C$, which must be identical for all i-k-j configurations of one size.
+
+\subsection{Measurement protocol}
+
+\begin{itemize}
+  \item \textbf{Timer and boundary.} \code{System.nanoTime} (monotonic). Single-JVM methods: one multiplication call, exactly as in Assignment~3. Distributed method: \emph{end-to-end} on the coordinator, from preparing the first block until $C$ is complete; inside are copying the row blocks, serialization, transfer, storage on the workers, the worker kernels, returning the blocks and copying them into $C$. Outside are generating the inputs, starting the JVMs and forming the cluster (reported separately), and verification. The three phase times are measured on the coordinator and add up to the end-to-end time; the compute phase therefore includes the request and reply messages, while the kernel time of every worker is reported separately. Comparisons between single-JVM and distributed methods use these two different boundaries and are labelled as such: the single-JVM boundary has no data movement because there is none.
+  \item \textbf{Launches and repetitions.} Every configuration is measured in 3 independent launches (fresh JVMs; in experiment L also a fresh cluster), each with 2 warm-up runs (recorded, excluded) and 5 measured repetitions. Within a launch, the order is: for each size, the single-JVM methods, then the distributed layouts by increasing total threads.
+  \item \textbf{Statistics.} For each launch, the median and interquartile range of its 5 repetitions; for each configuration, the \emph{median of the launch medians} and the \emph{range of the launch medians}. Speedup $S = T_{\mathrm{seq}}/T$ and efficiency $E = S/(W\cdot T)$ from the summary medians; $T/T_{\mathrm{par}}(p)$ divides a distributed time by the parallel time with the same total number of threads.
+  \item \textbf{Memory.} Estimated matrix storage ($3\cdot 8n^2$ bytes for one JVM or the coordinator, $8(n^2 + 2\,|R_w|\,n)$ for a worker), live heap after garbage collection, and current and peak resident set size (\code{VmRSS}, \code{VmHWM}) of every process. Workers are measured while they hold the data of one multiplication (sent again, untimed, after the measured repetitions).
+  \item \textbf{Data volume.} The payload of one multiplication, $8n^2(1+W)$ bytes sent and $8n^2$ received, and the byte counters of the coordinator machine's network interfaces (\code{/proc/net/dev}) around each repetition, which include protocol overhead and any other traffic of the machine; loopback traffic (experiment L) is counted once.
+  \item \textbf{Budgets.} One multiplication may take at most 240\,s; the matrices held by the measuring JVM are limited to 3072\,MB and to 85\,\% of its heap. A timeout, an out-of-memory error or a failed worker is recorded with its status and never given an invented time.
+\end{itemize}
+
+\section{Results}
+
+\pending{short overview of the results; all numbers below come from \code{results\_local/analysis}}
+
+\subsection{Experiment L: runtime, speedup and efficiency}
+
+\begin{table}[H]
+\centering\small
+\caption{Experiment L. Median of the 3 launch medians (end-to-end time per multiplication), range of the launch medians, speedup $S$ against the sequential method of the same size, efficiency $E = S/p$ with $p$ the total threads, and, for the distributed layouts, the time relative to the parallel method with the same $p$.}\label{tab:runtimeL}
+\inputgenerated{local/table_runtime.tex}{runtime table of experiment L}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\figuregenerated{local/fig_runtime.pdf}{1.0}{runtime figure of experiment L}
+\caption{Experiment L. End-to-end time against the total number of threads, log-log axes; bars: range of the launch medians; dotted line: sequential method.}\label{fig:runtimeL}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\figuregenerated{local/fig_speedup.pdf}{1.0}{speedup figure of experiment L}
+\caption{Experiment L. Speedup over the sequential method: parallel method, distributed method end-to-end, and distributed compute phase only ($T_{\mathrm{seq}}$ divided by the compute-phase time), with the ideal $S = p$.}\label{fig:speedupL}
+\end{figure}
+
+\pending{observations per layout: scaling of the end-to-end and compute-phase times with $W$; layouts that use all cores; comparison with the parallel method; the basic method}
+
+\subsection{Experiment L: where the time goes}
+
+\begin{table}[H]
+\centering\small
+\caption{Experiment L. Distributed phases (medians of the launch medians, ms), share of distribute + collect in the end-to-end time, worker imbalance (slowest / fastest worker kernel), payload of one multiplication and bytes measured on the loopback interface.}\label{tab:phasesL}
+\resizebox{\linewidth}{!}{\inputgenerated{local/table_phases.tex}{phase table of experiment L}}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\figuregenerated{local/fig_phases.pdf}{1.0}{phase figure of experiment L}
+\caption{Experiment L. Median time of each phase for every layout $W\times T$.}\label{fig:phasesL}
+\end{figure}
+
+\pending{distribution cost against $W$ and $n$; effective data rate; collect; cluster setup time (from \code{summary\_setup.csv})}
+
+\subsection{Experiment L: memory}
+
+\begin{table}[H]
+\centering\small
+\caption{Experiment L. Memory per process group, medians over the launches. MB $=10^6$ bytes, MiB $=2^{20}$ bytes. For workers the values are summed over all workers; ``largest heap'' is the largest single worker.}\label{tab:memoryL}
+\resizebox{\linewidth}{!}{\inputgenerated{local/table_memory.tex}{memory table of experiment L}}
+\end{table}
+
+\pending{memory per worker and in total, against one JVM and against the estimate $(W+2)\cdot 8n^2$}
+
+\subsection{Experiment M: several machines}
+
+\begin{table}[H]
+\centering\small
+\caption{Environment of experiment M (coordinator machine; the workers are described in \code{results\_cluster/workers.txt}).}\label{tab:envM}
+\inputgenerated{cluster/table_environment.tex}{environment table of experiment M}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\caption{Experiment M. Same columns as Table~\ref{tab:runtimeL}.}\label{tab:runtimeM}
+\inputgenerated{cluster/table_runtime.tex}{runtime table of experiment M}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\caption{Experiment M. Distributed phases and bytes measured on the coordinator machine's network interfaces.}\label{tab:phasesM}
+\resizebox{\linewidth}{!}{\inputgenerated{cluster/table_phases.tex}{phase table of experiment M}}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\figuregenerated{cluster/fig_phases.pdf}{1.0}{phase figure of experiment M}
+\caption{Experiment M. Median time of each phase with 1, 2 and 3 machines.}\label{fig:phasesM}
+\end{figure}
+
+\pending{results of experiment M, or remove this subsection if it was not run}
+
+\subsection{Correctness and limits}
+
+\pending{verifications passed, distinct checksums per size, basic-method difference, statuses other than OK, longest sample, largest size attempted and tested (from \code{summary\_correctness.csv} and \code{summary\_limits.csv})}
+
+\section{Discussion}
+
+\subsection{Answer to the research question}
+
+\pending{answer}
+
+\subsection{Hypotheses against the results}\label{sec:hyp}
+
+\pending{H1--H6, each supported, partly supported or not supported, with the numbers}
+
+\subsection{Explanations and the evidence for them}
+
+\pending{why the distribution phase costs what it costs (serialization and copies of $B$ on one coordinator; the model of Section~\ref{sec:model} against the measured phases); why compute scales as it does; imbalance; memory}
+
+\subsection{Limitations}
+
+\begin{itemize}
+  \item Experiment L runs every process on one machine: the workers share its cores, caches and memory bandwidth, and the loopback interface is not a network. It shows framework and process overhead, not network performance or multi-machine capacity.
+  \item The row decomposition replicates $B$ on every worker; a two-dimensional decomposition (Cannon, SUMMA) would move less data and was not implemented.
+  \item The phases are separated by barriers and all data passes through one coordinator; pipelining the phases or loading the inputs directly on the workers would change the end-to-end time.
+  \item Network counters are machine-wide and include other traffic; no per-process network measurement or packet capture was made. CPU frequency, garbage-collection logs and Hazelcast internal metrics were not recorded.
+  \item Three launches per configuration only roughly estimate the variation between launches. Sizes stop at $n = 3000$; inputs larger than one machine's memory were not attempted.
+  \item \pending{limitations of experiment M: heterogeneous machines, Wi-Fi, persistent workers}
+\end{itemize}
+
+\section{Conclusions}
+
+\pending{what the study establishes within its scope, and what remains unresolved}
+
+\section{References and materials}
+
+\renewcommand{\refname}{References}
+\begingroup
+\renewcommand{\section}[2]{}
+\begin{thebibliography}{99}\small
+\bibitem{kumar} A.~Grama, A.~Gupta, G.~Karypis and V.~Kumar, \emph{Introduction to Parallel Computing}, 2nd~ed. Harlow, U.K.: Addison-Wesley, 2003, ch.~8 (dense matrix algorithms).
+\bibitem{cannon} L.~E. Cannon, ``A cellular computer to implement the Kalman filter algorithm,'' Ph.D. dissertation, Montana State Univ., Bozeman, MT, USA, 1969.
+\bibitem{fox} G.~C. Fox, S.~W. Otto and A.~J.~G. Hey, ``Matrix algorithms on a hypercube I: Matrix multiplication,'' \emph{Parallel Computing}, vol.~4, no.~1, pp.~17--31, 1987.
+\bibitem{summa} R.~A. van de Geijn and J.~Watts, ``SUMMA: Scalable universal matrix multiplication algorithm,'' \emph{Concurrency: Practice and Experience}, vol.~9, no.~4, pp.~255--274, 1997.
+\bibitem{hockney} R.~W. Hockney, ``The communication challenge for MPP: Intel Paragon and Meiko CS-2,'' \emph{Parallel Computing}, vol.~20, no.~3, pp.~389--398, 1994.
+\bibitem{hzdocs} Hazelcast, Inc., ``Hazelcast Platform 5.7 documentation.'' [Online]. Available: \url{https://docs.hazelcast.com/hazelcast/5.7/}
+\bibitem{hzexecutor} Hazelcast, Inc., ``Java Executor Service,'' Hazelcast Platform 5.7 documentation. [Online]. Available: \url{https://docs.hazelcast.com/hazelcast/5.7/computing/executor-service}
+\bibitem{hzserial} Hazelcast, Inc., ``IdentifiedDataSerializable,'' Hazelcast Platform 5.7 documentation. [Online]. Available: \url{https://docs.hazelcast.com/hazelcast/5.7/serialization/implementing-identifieddataserializable}
+\bibitem{freivalds} R.~Freivalds, ``Probabilistic machines can use less running time,'' in \emph{Information Processing 77, Proc. IFIP Congress 1977}, Amsterdam, The Netherlands: North-Holland, 1977.
+\end{thebibliography}
+\endgroup
+
+\subsection*{Reproducibility materials}
+
+\begin{itemize}
+  \item \textbf{Repository for this assignment:} \url{https://github.com/Pancrasi0/Big-Data-Individual-Assignment-IV}.
+  \item \textbf{Reused code:} Assignment~3, \url{https://github.com/Pancrasi0/-Big-Data-Individual-Assignment-III}, commit \code{8e944411c84faeefa0522ade966faadba1e195ef}; Assignment~1, \url{https://github.com/Pancrasi0/BigDataIndividualAssignement}, commit \code{1d14b2232cafc42517814cca0a8105ce806b86b1}.
+  \item \textbf{Contents:} Java source code; the scripts \code{build.sh}, \code{run\_local.py}, \code{start\_worker.sh}, \code{run\_cluster.py} and \code{analyze.py}; all raw measurements with their environment files, worker descriptions, CPU topology and the log of every JVM in \code{results\_local/} and \code{results\_cluster/}; the summaries and figures in their \code{analysis/} directories.
+  \item \textbf{To reproduce:} \code{bash scripts/build.sh}; \code{python3 scripts/run\_local.py}; \code{python3 scripts/analyze.py results\_local --report local}; for experiment M, \code{scripts/start\_worker.sh} on every machine and \code{scripts/run\_cluster.py} on the first (exact commands in the README). The inputs are regenerated from the seeds 42 and 43; Hazelcast~5.7.0 is downloaded from Maven Central by \code{build.sh}, and the SHA-256 of the jar used is recorded in \code{environment.txt}.
+\end{itemize}
+
+\subsection*{Use of generative AI}
+
+Tool: Claude (Anthropic). Purpose: designing the distributed implementation and the experiments, writing the Java code, the experiment and analysis scripts, and drafting this report from the measurements. Affected parts: the code, the scripts and the text of the report. The author reviewed the code, ran all measurements on their own machines and is responsible for the results, their interpretation and the conclusions.
+
+\end{document}
