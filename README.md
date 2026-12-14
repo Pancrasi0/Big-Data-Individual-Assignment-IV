@@ -96,7 +96,7 @@ report/latex/        report source; generated/ holds the tables and figures writ
 
 ```bash
 bash scripts/build.sh                                     # lib/hazelcast-5.7.0.jar + out/
-java -cp "out:lib/*" bigdata.matmul.Main test             # self-tests of the kernels (439 checks, no network)
+java -cp "out:lib/*" bigdata.matmul.Main test             # self-tests of the kernels (446 checks, no network)
 java -cp "out:lib/*" bigdata.matmul.Main test-cluster     # 3 workers inside one JVM: distributed result validated
 python3 scripts/run_local.py --quick                      # 2-minute run of the whole pipeline -> results_quick/
 python3 scripts/analyze.py results_quick
@@ -163,7 +163,7 @@ If the machines differ, the equal row blocks make the slowest machine set the pa
 
 * **Self-tests** (`Main test`, and before every benchmark): 2×2 known product, identity and zero matrices, random matrices against an independent `double[][]` reference, bit-identity of every i-k-j variant with the sequential result, row blocks multiplied separately and reassembled (1, 2, 3, 5 blocks) bit-identical to the whole product, row partitioning, Freivalds accept/reject.
 * **Cluster validation** (before every distributed benchmark, on the real workers): identity, zero and random matrices (n = 1, 2, 7, 64, 130) bit-identical to the sequential kernel, for every worker count used.
-* **Benchmark sizes:** every configuration is checked with Freivalds' test (`verified` = PASS/FAIL); the checksum of C must be identical for all i-k-j configurations of one size. The basic i-j-k method is compared with the tolerance `|x−y| ≤ 1e-12 + 1e-9·max(|x|,|y|)`; it accumulates every element in the same order of k, so in practice it is bit-identical too.
+* **Benchmark sizes:** every configuration is checked with Freivalds' test (`verified` = PASS/FAIL); the checksum of C must be identical for all i-k-j configurations of one size. The basic i-j-k method accumulates every element in the same order of k as the i-k-j kernel, so it is bit-identical too: since commit `2c9a730` the self-tests require it (the measurements in `results_local/` and `results_cluster/` were taken with the earlier version, which compared it with the tolerance `|x−y| ≤ 1e-12 + 1e-9·max(|x|,|y|)`; its results were bit-identical anyway).
 
 ## Budgets and limits
 
