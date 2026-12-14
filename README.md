@@ -163,7 +163,7 @@ If the machines differ, the equal row blocks make the slowest machine set the pa
 
 * **Self-tests** (`Main test`, and before every benchmark): 2×2 known product, identity and zero matrices, random matrices against an independent `double[][]` reference, bit-identity of every i-k-j variant with the sequential result, row blocks multiplied separately and reassembled (1, 2, 3, 5 blocks) bit-identical to the whole product, row partitioning, Freivalds accept/reject.
 * **Cluster validation** (before every distributed benchmark, on the real workers): identity, zero and random matrices (n = 1, 2, 7, 64, 130) bit-identical to the sequential kernel, for every worker count used.
-* **Benchmark sizes:** every configuration is checked with Freivalds' test (`verified` = PASS/FAIL); the checksum of C must be identical for all i-k-j configurations of one size. The basic i-j-k method adds in another order and is compared with the tolerance `|x−y| ≤ 1e-12 + 1e-9·max(|x|,|y|)`.
+* **Benchmark sizes:** every configuration is checked with Freivalds' test (`verified` = PASS/FAIL); the checksum of C must be identical for all i-k-j configurations of one size. The basic i-j-k method is compared with the tolerance `|x−y| ≤ 1e-12 + 1e-9·max(|x|,|y|)`; it accumulates every element in the same order of k, so in practice it is bit-identical too.
 
 ## Budgets and limits
 
