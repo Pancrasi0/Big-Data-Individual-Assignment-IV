@@ -1,0 +1,22 @@
+$ java -Xmx1536m -XX:+UseParallelGC --add-modules java.se --add-exports java.base/jdk.internal.ref=ALL-UNNAMED --add-opens java.base/java.lang=ALL-UNNAMED --add-opens java.base/sun.nio.ch=ALL-UNNAMED --add-opens java.management/sun.management=ALL-UNNAMED --add-opens jdk.management/com.sun.management.internal=ALL-UNNAMED -cp /home/pancrasio/Documentos/ULPGC 2026 - 2027/Big Data/Big-Data-Individual-Assignment-IV/out:/home/pancrasio/Documentos/ULPGC 2026 - 2027/Big Data/Big-Data-Individual-Assignment-IV/lib/* bigdata.matmul.Main worker --cluster-name a4-launch3_n3000_distributed_1x1 --members 127.0.0.1 --bind 127.0.0.1
+Worker started at [127.0.0.1]:5701 (cluster 'a4-launch3_n3000_distributed_1x1', 1 member(s) now). Stop it with Ctrl+C.
+dic 09, 2026 10:23:11 P. M. com.hazelcast.spi.impl.operationservice.impl.InvocationMonitor
+ADVERTENCIA: [127.0.0.1]:5701 [a4-launch3_n3000_distributed_1x1] [5.7.0] MonitorInvocationsTask delayed 21699 ms
+dic 09, 2026 10:23:34 P. M. com.hazelcast.spi.impl.operationservice.impl.InvocationMonitor
+ADVERTENCIA: [127.0.0.1]:5701 [a4-launch3_n3000_distributed_1x1] [5.7.0] MonitorInvocationsTask delayed 21695 ms
+dic 09, 2026 10:24:02 P. M. com.hazelcast.spi.impl.operationservice.impl.InvocationMonitor
+ADVERTENCIA: [127.0.0.1]:5701 [a4-launch3_n3000_distributed_1x1] [5.7.0] MonitorInvocationsTask delayed 27176 ms
+dic 09, 2026 10:24:02 P. M. com.hazelcast.spi.impl.operationservice.impl.InvocationMonitor
+ADVERTENCIA: [127.0.0.1]:5701 [a4-launch3_n3000_distributed_1x1] [5.7.0] BroadcastOperationControlTask delayed 13482 ms
+dic 09, 2026 10:24:28 P. M. com.hazelcast.spi.impl.operationservice.impl.InvocationMonitor
+ADVERTENCIA: [127.0.0.1]:5701 [a4-launch3_n3000_distributed_1x1] [5.7.0] MonitorInvocationsTask delayed 23855 ms
+dic 09, 2026 10:24:28 P. M. com.hazelcast.spi.impl.operationservice.impl.InvocationMonitor
+ADVERTENCIA: [127.0.0.1]:5701 [a4-launch3_n3000_distributed_1x1] [5.7.0] BroadcastOperationControlTask delayed 10671 ms
+dic 09, 2026 10:24:55 P. M. com.hazelcast.spi.impl.operationservice.impl.InvocationMonitor
+ADVERTENCIA: [127.0.0.1]:5701 [a4-launch3_n3000_distributed_1x1] [5.7.0] MonitorInvocationsTask delayed 25038 ms
+dic 09, 2026 10:24:55 P. M. com.hazelcast.spi.impl.operationservice.impl.InvocationMonitor
+ADVERTENCIA: [127.0.0.1]:5701 [a4-launch3_n3000_distributed_1x1] [5.7.0] BroadcastOperationControlTask delayed 12183 ms
+dic 09, 2026 10:25:20 P. M. com.hazelcast.spi.impl.operationservice.impl.InvocationMonitor
+ADVERTENCIA: [127.0.0.1]:5701 [a4-launch3_n3000_distributed_1x1] [5.7.0] MonitorInvocationsTask delayed 22678 ms
+dic 09, 2026 10:25:43 P. M. com.hazelcast.spi.impl.operationservice.impl.InvocationMonitor
+ADVERTENCIA: [127.0.0.1]:5701 [a4-launch3_n3000_distributed_1x1] [5.7.0] MonitorInvocationsTask delayed 20185 ms

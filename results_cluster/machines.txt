@@ -1,0 +1,29 @@
+Experiment M: machines and network (written by hand after the run of 2026-12-14)
+
+machine 1 (coordinator + worker 1 + single-JVM baselines)
+  host:        pancrasiosCachyOS (desktop)
+  address:     192.168.1.17
+  cpu:         Intel Core i5-10400F @ 2.90 GHz, 6 physical cores / 12 logical processors
+  ram:         16 GB
+  os / java:   Linux 7.3.8-arch1-1, OpenJDK 21.0.13.1
+  network:     Ethernet, 1 Gb/s link, to the router (Livebox 7)
+  governor:    performance
+  other load:  Hyprland session, two kitty terminals only (worker 1 and run_cluster.py)
+
+machine 2 (worker 2)
+  host:        laptop
+  address:     192.168.1.27
+  cpu:         AMD Ryzen 7 5825U, 8 physical cores / 16 logical processors (6 threads used by the worker)
+  ram:         16 GB
+  os / java:   Linux, OpenJDK 21 (repository cloned at the same commit)
+  network:     Wi-Fi 5 (802.11ac, VHT-MCS 9, 80 MHz, 1 spatial stream) at 5.54 GHz to the same router;
+               link rate rx 390 Mb/s, tx 433 Mb/s (nominal, measured with `iw` after the run);
+               ping from machine 1: 57-74 ms
+  governor:    performance
+  power:       on AC power
+  other load:  KDE Plasma session, one Konsole terminal only (worker 2)
+
+Both workers ran with --worker-threads 6 (the physical cores of the smaller machine) and -Xmx2g.
+The workers kept running between configurations (see the docstring of scripts/run_cluster.py).
+scripts/run_cluster.py does not record the laptop's details: workers.txt is written by the first
+distributed configuration, which uses only worker 1.

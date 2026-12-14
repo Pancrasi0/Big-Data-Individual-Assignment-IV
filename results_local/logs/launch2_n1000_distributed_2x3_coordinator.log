@@ -1,0 +1,7 @@
+$ java -Xms3g -Xmx3g -XX:+UseParallelGC --add-modules java.se --add-exports java.base/jdk.internal.ref=ALL-UNNAMED --add-opens java.base/java.lang=ALL-UNNAMED --add-opens java.base/sun.nio.ch=ALL-UNNAMED --add-opens java.management/sun.management=ALL-UNNAMED --add-opens jdk.management/com.sun.management.internal=ALL-UNNAMED -cp /home/pancrasio/Documentos/ULPGC 2026 - 2027/Big Data/Big-Data-Individual-Assignment-IV/out:/home/pancrasio/Documentos/ULPGC 2026 - 2027/Big Data/Big-Data-Individual-Assignment-IV/lib/* bigdata.matmul.Main coordinator --sizes 1000 --warmup 2 --reps 5 --max-seconds 240 --out-dir /home/pancrasio/Documentos/ULPGC 2026 - 2027/Big Data/Big-Data-Individual-Assignment-IV/results_local --environment local-1machine --launch 2 --cluster-name a4-launch2_n1000_distributed_2x3 --members 127.0.0.1 --workers 2 --worker-threads 3 --cluster-wait-seconds 120
+Running self-tests (tolerance: abs 1.0E-12, rel 1.0E-9)...
+Self-tests: 439/439 passed.
+Connected to 2 worker(s) in 5,96 s: [Member [127.0.0.1]:5701 - 29d64d96-ed3d-4f08-87b6-2f05c4b0a567, Member [127.0.0.1]:5702 - dac51777-e06d-4e37-8fe8-a58deff26a4f]
+Cluster validation (2 worker(s), 3 thread(s) each): 20/20 passed.
+  n=1000 ikj_distributed(workers=2, threads/worker=3, machines=1) done
+Raw measurements: /home/pancrasio/Documentos/ULPGC 2026 - 2027/Big Data/Big-Data-Individual-Assignment-IV/results_local/raw_measurements.csv (sink=1.3498643256829494E10)

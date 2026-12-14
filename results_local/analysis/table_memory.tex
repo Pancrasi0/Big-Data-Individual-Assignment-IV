@@ -1,0 +1,25 @@
+\begin{tabular}{@{}lllrrrr@{}}
+\toprule
+$n$ & Configuration & Process(es) & \shortstack{Estimated\\storage (MB)} & \shortstack{Live heap\\after GC (MB)} & \shortstack{Largest heap\\one process (MB)} & \shortstack{RSS\\sum (MiB)} \\
+\midrule
+3000 & Distributed 1$\times$1 & coordinator & 216 & 223.2 & 223.2 & 2799 \\
+3000 & Distributed 1$\times$1 & workers & 216 & 225.8 & 225.8 & 1240 \\
+3000 & Distributed 2$\times$1 & coordinator & 216 & 223.1 & 223.1 & 2007 \\
+3000 & Distributed 2$\times$1 & workers & 288 & 308.8 & 154.5 & 1994 \\
+3000 & Distributed 3$\times$1 & coordinator & 216 & 223.4 & 223.4 & 2643 \\
+3000 & Distributed 3$\times$1 & workers & 360 & 392.9 & 131.3 & 3620 \\
+3000 & Distributed 1$\times$6 & coordinator & 216 & 222.9 & 222.9 & 2826 \\
+3000 & Distributed 1$\times$6 & workers & 216 & 225.3 & 225.3 & 1361 \\
+3000 & Distributed 2$\times$3 & coordinator & 216 & 223.3 & 223.3 & 2098 \\
+3000 & Distributed 2$\times$3 & workers & 288 & 308.8 & 154.8 & 1695 \\
+3000 & Distributed 3$\times$2 & coordinator & 216 & 223.4 & 223.4 & 2913 \\
+3000 & Distributed 3$\times$2 & workers & 360 & 392.4 & 131.2 & 3828 \\
+3000 & Distributed 6$\times$1 & coordinator & 216 & 224.2 & 224.2 & 3139 \\
+3000 & Distributed 6$\times$1 & workers & 576 & 645.5 & 108.0 & 5188 \\
+3000 & Parallel, 1 thr. & single\_jvm & 216 & 217.7 & 217.7 & 686 \\
+3000 & Parallel, 2 thr. & single\_jvm & 216 & 217.7 & 217.7 & 689 \\
+3000 & Parallel, 3 thr. & single\_jvm & 216 & 217.7 & 217.7 & 698 \\
+3000 & Parallel, 6 thr. & single\_jvm & 216 & 217.7 & 217.7 & 708 \\
+3000 & Sequential i-k-j & single\_jvm & 216 & 217.7 & 217.7 & 707 \\
+\bottomrule
+\end{tabular}

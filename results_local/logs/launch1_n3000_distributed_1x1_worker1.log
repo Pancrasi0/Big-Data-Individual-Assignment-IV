@@ -1,0 +1,16 @@
+$ java -Xmx1536m -XX:+UseParallelGC --add-modules java.se --add-exports java.base/jdk.internal.ref=ALL-UNNAMED --add-opens java.base/java.lang=ALL-UNNAMED --add-opens java.base/sun.nio.ch=ALL-UNNAMED --add-opens java.management/sun.management=ALL-UNNAMED --add-opens jdk.management/com.sun.management.internal=ALL-UNNAMED -cp /home/pancrasio/Documentos/ULPGC 2026 - 2027/Big Data/Big-Data-Individual-Assignment-IV/out:/home/pancrasio/Documentos/ULPGC 2026 - 2027/Big Data/Big-Data-Individual-Assignment-IV/lib/* bigdata.matmul.Main worker --cluster-name a4-launch1_n3000_distributed_1x1 --members 127.0.0.1 --bind 127.0.0.1
+Worker started at [127.0.0.1]:5701 (cluster 'a4-launch1_n3000_distributed_1x1', 1 member(s) now). Stop it with Ctrl+C.
+dic 09, 2026 9:31:37 P. M. com.hazelcast.spi.impl.operationservice.impl.InvocationMonitor
+ADVERTENCIA: [127.0.0.1]:5701 [a4-launch1_n3000_distributed_1x1] [5.7.0] MonitorInvocationsTask delayed 21089 ms
+dic 09, 2026 9:31:59 P. M. com.hazelcast.spi.impl.operationservice.impl.InvocationMonitor
+ADVERTENCIA: [127.0.0.1]:5701 [a4-launch1_n3000_distributed_1x1] [5.7.0] MonitorInvocationsTask delayed 20090 ms
+dic 09, 2026 9:32:21 P. M. com.hazelcast.spi.impl.operationservice.impl.InvocationMonitor
+ADVERTENCIA: [127.0.0.1]:5701 [a4-launch1_n3000_distributed_1x1] [5.7.0] MonitorInvocationsTask delayed 20532 ms
+dic 09, 2026 9:32:43 P. M. com.hazelcast.spi.impl.operationservice.impl.InvocationMonitor
+ADVERTENCIA: [127.0.0.1]:5701 [a4-launch1_n3000_distributed_1x1] [5.7.0] MonitorInvocationsTask delayed 20618 ms
+dic 09, 2026 9:33:05 P. M. com.hazelcast.spi.impl.operationservice.impl.InvocationMonitor
+ADVERTENCIA: [127.0.0.1]:5701 [a4-launch1_n3000_distributed_1x1] [5.7.0] MonitorInvocationsTask delayed 16840 ms
+dic 09, 2026 9:33:27 P. M. com.hazelcast.spi.impl.operationservice.impl.InvocationMonitor
+ADVERTENCIA: [127.0.0.1]:5701 [a4-launch1_n3000_distributed_1x1] [5.7.0] MonitorInvocationsTask delayed 19900 ms
+dic 09, 2026 9:33:49 P. M. com.hazelcast.spi.impl.operationservice.impl.InvocationMonitor
+ADVERTENCIA: [127.0.0.1]:5701 [a4-launch1_n3000_distributed_1x1] [5.7.0] MonitorInvocationsTask delayed 19851 ms

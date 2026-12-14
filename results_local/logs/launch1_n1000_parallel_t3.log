@@ -1,0 +1,5 @@
+$ java -Xms4g -Xmx4g -XX:+UseParallelGC -cp /home/pancrasio/Documentos/ULPGC 2026 - 2027/Big Data/Big-Data-Individual-Assignment-IV/out:/home/pancrasio/Documentos/ULPGC 2026 - 2027/Big Data/Big-Data-Individual-Assignment-IV/lib/* bigdata.matmul.Main local --sizes 1000 --warmup 2 --reps 5 --max-seconds 240 --out-dir /home/pancrasio/Documentos/ULPGC 2026 - 2027/Big Data/Big-Data-Individual-Assignment-IV/results_local --environment local-1machine --launch 1 --variants parallel --threads 3
+Running self-tests (tolerance: abs 1.0E-12, rel 1.0E-9)...
+Self-tests: 439/439 passed.
+  n=1000 ikj_parallel(threads=3) done
+Raw measurements: /home/pancrasio/Documentos/ULPGC 2026 - 2027/Big Data/Big-Data-Individual-Assignment-IV/results_local/raw_measurements.csv (sink=1.3498643256829494E10)

@@ -1,0 +1,7 @@
+$ java -Xms3g -Xmx3g -XX:+UseParallelGC --add-modules java.se --add-exports java.base/jdk.internal.ref=ALL-UNNAMED --add-opens java.base/java.lang=ALL-UNNAMED --add-opens java.base/sun.nio.ch=ALL-UNNAMED --add-opens java.management/sun.management=ALL-UNNAMED --add-opens jdk.management/com.sun.management.internal=ALL-UNNAMED -cp /home/pancrasio/Proyectos/uni/bigdata-assignment-4/out:/home/pancrasio/Proyectos/uni/bigdata-assignment-4/lib/* bigdata.matmul.Main coordinator --sizes 3000 --warmup 2 --reps 5 --max-seconds 240 --out-dir /home/pancrasio/Proyectos/uni/bigdata-assignment-4/results_cluster --environment lan-2machines --launch 2 --cluster-name matmul-a4 --members 192.168.1.17,192.168.1.27 --workers 2 --worker-threads 6 --cluster-wait-seconds 120
+Running self-tests (tolerance: abs 1.0E-12, rel 1.0E-9)...
+Self-tests: 439/439 passed.
+Connected to 2 worker(s) in 0,62 s: [Member [192.168.1.17]:5701 - 75fb6679-8662-4b75-bb19-4ae1b4e7914d, Member [192.168.1.27]:5701 - b1ad5c74-9c38-4749-a97c-2e851d3f78e4]
+Cluster validation (2 worker(s), 6 thread(s) each): 20/20 passed.
+  n=3000 ikj_distributed(workers=2, threads/worker=6, machines=2) done
+Raw measurements: /home/pancrasio/Proyectos/uni/bigdata-assignment-4/results_cluster/raw_measurements.csv (sink=3.645493847392486E11)

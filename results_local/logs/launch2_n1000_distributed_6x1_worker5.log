@@ -1,0 +1,4 @@
+$ java -Xmx1536m -XX:+UseParallelGC --add-modules java.se --add-exports java.base/jdk.internal.ref=ALL-UNNAMED --add-opens java.base/java.lang=ALL-UNNAMED --add-opens java.base/sun.nio.ch=ALL-UNNAMED --add-opens java.management/sun.management=ALL-UNNAMED --add-opens jdk.management/com.sun.management.internal=ALL-UNNAMED -cp /home/pancrasio/Documentos/ULPGC 2026 - 2027/Big Data/Big-Data-Individual-Assignment-IV/out:/home/pancrasio/Documentos/ULPGC 2026 - 2027/Big Data/Big-Data-Individual-Assignment-IV/lib/* bigdata.matmul.Main worker --cluster-name a4-launch2_n1000_distributed_6x1 --members 127.0.0.1 --bind 127.0.0.1
+dic 09, 2026 9:41:51 P. M. com.hazelcast.instance.impl.Node
+ADVERTENCIA: [127.0.0.1]:5703 [a4-launch2_n1000_distributed_6x1] [5.7.0] Config seed port is 5701 and cluster size is 2. Some of the ports seem occupied!
+Worker started at [127.0.0.1]:5703 (cluster 'a4-launch2_n1000_distributed_6x1', 3 member(s) now). Stop it with Ctrl+C.

@@ -1,0 +1,2 @@
+python 3.14.10 (main, Dec  8 2026, 12:11:07) [GCC 16.2.1 20261122]
+platform Linux-7.3.8-1-cachyos-x86_64-with-glibc2.44

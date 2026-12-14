@@ -395,6 +395,8 @@ def write_phase_table(phases, network, path):
 
 
 def write_memory_table(memory, path):
+    """Only the largest size, so that the table fits on one page; summary_memory.csv holds every size."""
+    memory = memory[memory["n"] == memory["n"].max()]
     lines = [r"\begin{tabular}{@{}lllrrrr@{}}", r"\toprule",
              r"$n$ & Configuration & Process(es) & \shortstack{Estimated\\storage (MB)} & "
              r"\shortstack{Live heap\\after GC (MB)} & \shortstack{Largest heap\\one process (MB)} & "

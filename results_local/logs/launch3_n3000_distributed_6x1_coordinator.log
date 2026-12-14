@@ -1,0 +1,7 @@
+$ java -Xms3g -Xmx3g -XX:+UseParallelGC --add-modules java.se --add-exports java.base/jdk.internal.ref=ALL-UNNAMED --add-opens java.base/java.lang=ALL-UNNAMED --add-opens java.base/sun.nio.ch=ALL-UNNAMED --add-opens java.management/sun.management=ALL-UNNAMED --add-opens jdk.management/com.sun.management.internal=ALL-UNNAMED -cp /home/pancrasio/Proyectos/uni/bigdata-assignment-4/out:/home/pancrasio/Proyectos/uni/bigdata-assignment-4/lib/* bigdata.matmul.Main coordinator --sizes 3000 --warmup 2 --reps 5 --max-seconds 240.0 --out-dir /home/pancrasio/Proyectos/uni/bigdata-assignment-4/results_local --environment local-1machine --launch 3 --cluster-name a4-launch3_n3000_distributed_6x1 --members 127.0.0.1 --workers 6 --worker-threads 1 --cluster-wait-seconds 120
+Running self-tests (tolerance: abs 1.0E-12, rel 1.0E-9)...
+Self-tests: 439/439 passed.
+Connected to 6 worker(s) in 7,35 s: [Member [127.0.0.1]:5701 - 7d836d3e-a6b0-4f9a-b330-e18750bd046c, Member [127.0.0.1]:5702 - d4566a68-60f8-4d98-8169-d7b7c5782d60, Member [127.0.0.1]:5703 - 1e1757b1-d980-4693-ab5d-f41b991dd6db, Member [127.0.0.1]:5704 - 92c83697-9cf0-4c75-9180-76de49929490, Member [127.0.0.1]:5705 - c6daaa9e-b8cd-4981-b86e-e3840c51ba33, Member [127.0.0.1]:5706 - 38cd9fd9-4451-47bb-8d62-18efae2dbb91]
+Cluster validation (6 worker(s), 1 thread(s) each): 20/20 passed.
+  n=3000 ikj_distributed(workers=6, threads/worker=1, machines=1) done
+Raw measurements: /home/pancrasio/Proyectos/uni/bigdata-assignment-4/results_local/raw_measurements.csv (sink=3.645493847392486E11)

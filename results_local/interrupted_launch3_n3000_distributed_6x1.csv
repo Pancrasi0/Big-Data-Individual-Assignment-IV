@@ -1,0 +1,6 @@
+method,environment,launch,n,workers,threads_per_worker,total_threads,machines,seed,numeric_type,rep,phase,time_ns,distribute_ns,compute_ns,collect_ns,worker_compute_min_ns,worker_compute_max_ns,payload_sent_bytes,payload_received_bytes,net_loopback_bytes,net_external_rx_bytes,net_external_tx_bytes,node,est_storage_bytes,heap_used_bytes,rss_kb,peak_rss_kb,checksum,verified,status
+ikj_distributed,local-1machine,3,3000,6,1,6,1,42,double,,setup,7378986493,,,,,,,,,,,,,,,,,NA,OK
+ikj_distributed,local-1machine,3,3000,6,1,6,1,42,double,1,warmup,8936460764,934090373,7831985615,170384776,7382672127,7829462028,504000000,72000000,577103915,9836679,113391,,,,,,,NA,OK
+ikj_distributed,local-1machine,3,3000,6,1,6,1,42,double,2,warmup,9391648621,997355322,8276566563,117726736,7532353014,8275888931,504000000,72000000,577263229,10365804,80802,,,,,,,NA,OK
+ikj_distributed,local-1machine,3,3000,6,1,6,1,42,double,1,multiply,9429064413,1171870943,8116182936,141010534,7350405203,8115149123,504000000,72000000,577249464,10393566,88981,,,,,,6.075823078987476E10,NA,OK
+ikj_distributed,local-1machine,3,3000,6,1,6,1,42,double,2,multiply,11844821224,2227592650,8995332816,621895758,8192173358,8994088890,504000000,72000000,577629387,13363143,199503,,,,,,6.075823078987476E10,NA,OK

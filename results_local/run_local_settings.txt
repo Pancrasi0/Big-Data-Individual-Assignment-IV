@@ -1,0 +1,15 @@
+quick = False
+launches = 3
+sizes = 1000,2000,3000
+basic_sizes = 1000,2000
+cores = 6
+warmup = 2
+reps = 5
+max_seconds = 240
+worker_heap = 1536m
+out = None
+single_jvm_flags = -Xms4g -Xmx4g -XX:+UseParallelGC
+coordinator_flags = -Xms3g -Xmx3g -XX:+UseParallelGC --add-modules java.se --add-exports java.base/jdk.internal.ref=ALL-UNNAMED --add-opens java.base/java.lang=ALL-UNNAMED --add-opens java.base/sun.nio.ch=ALL-UNNAMED --add-opens java.management/sun.management=ALL-UNNAMED --add-opens jdk.management/com.sun.management.internal=ALL-UNNAMED
+worker_flags = -Xmx1536m -XX:+UseParallelGC --add-modules java.se --add-exports java.base/jdk.internal.ref=ALL-UNNAMED --add-opens java.base/java.lang=ALL-UNNAMED --add-opens java.base/sun.nio.ch=ALL-UNNAMED --add-opens java.management/sun.management=ALL-UNNAMED --add-opens jdk.management/com.sun.management.internal=ALL-UNNAMED
+environment = local-1machine
+order = for each launch, for each size: basic, sequential, parallel (ascending threads), then distributed layouts (ascending total threads, then workers)
