@@ -7,7 +7,6 @@ import bigdata.matmul.kernel.MultiplierFactory;
 import bigdata.matmul.kernel.MultiplierSpec;
 import bigdata.matmul.kernel.RowPartitioner;
 import bigdata.matmul.kernel.RowRange;
-import bigdata.matmul.kernel.Variant;
 import java.io.PrintStream;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -126,9 +125,7 @@ public final class SelfTest {
         final double[] sequential = sequentialProduct(a, b, size);
         final String tag = " " + spec.label() + " n=" + size;
         check("random vs reference" + tag, Tolerance.areClose(actual, reference));
-        if (sharesTheSequentialSummationOrder(spec)) {
-            check("bit-identical to sequential" + tag, Arrays.equals(actual, sequential));
-        }
+        check("bit-identical to sequential" + tag, Arrays.equals(actual, sequential));
     }
 
     /**
@@ -151,11 +148,6 @@ public final class SelfTest {
             check("row blocks (" + partCount + " parts) bit-identical " + spec.label() + " n=" + size,
                     Arrays.equals(assembled, whole));
         }
-    }
-
-    /** The basic i-j-k method adds the products in another order, so it is only compared with a tolerance. */
-    private static boolean sharesTheSequentialSummationOrder(MultiplierSpec spec) {
-        return spec.variant() != Variant.BASIC;
     }
 
     private void checkFreivalds(int size) {

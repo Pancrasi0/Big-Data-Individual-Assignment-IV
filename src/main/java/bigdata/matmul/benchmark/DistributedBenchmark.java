@@ -12,6 +12,7 @@ import java.io.IOException;
 import java.io.PrintStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -28,6 +29,9 @@ public final class DistributedBenchmark {
     private static final int FIRST_WORKER = 0;
     private static final int FIRST_SIZE = 0;
     private static final int WORKER_NUMBER_OFFSET = 1;
+    private static final String WORKER_LINE_PREFIX = "worker-";
+    private static final String WORKER_LINE_SEPARATOR = " ";
+    private static final String ADDRESS_SEPARATOR = " : ";
     private static final double NANOS_PER_SECOND = TimeUnit.SECONDS.toNanos(1);
 
     private final CoordinatorSettings settings;
@@ -158,16 +162,31 @@ public final class DistributedBenchmark {
         writeWorkerDescriptions(allWorkers);
     }
 
+    /**
+     * Adds to {@code workers.txt} every worker it does not describe yet. The coordinator runs once per worker count,
+     * so a run with more workers must add the workers that earlier runs did not use.
+     */
     private void writeWorkerDescriptions(DistributedMultiplier allWorkers) throws IOException {
-        final List<WorkerReport> reports = allWorkers.workerReports();
-        final List<String> lines = new ArrayList<>();
-        for (int index = 0; index < reports.size(); index++) {
-            lines.add("worker-" + (index + WORKER_NUMBER_OFFSET) + " " + allWorkers.workers().get(index).getAddress() + " : "
-                    + reports.get(index).describeMachine());
-        }
         final Path file = settings.measurement().outputDirectory().resolve(WORKERS_FILE_NAME);
-        if (!Files.exists(file)) {
-            Files.write(file, lines);
+        final List<String> described = Files.exists(file) ? Files.readAllLines(file) : List.of();
+        final List<WorkerReport> reports = allWorkers.workerReports();
+        final List<String> missing = new ArrayList<>();
+        for (int index = 0; index < reports.size(); index++) {
+            final String line = workerDescription(index, allWorkers.workers().get(index), reports.get(index));
+            if (!isDescribed(described, allWorkers.workers().get(index))) {
+                missing.add(line);
+            }
         }
+        Files.write(file, missing, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+    }
+
+    private static String workerDescription(int index, Member worker, WorkerReport report) {
+        return WORKER_LINE_PREFIX + (index + WORKER_NUMBER_OFFSET) + WORKER_LINE_SEPARATOR + worker.getAddress()
+                + ADDRESS_SEPARATOR + report.describeMachine();
+    }
+
+    private static boolean isDescribed(List<String> described, Member worker) {
+        final String address = WORKER_LINE_SEPARATOR + worker.getAddress() + ADDRESS_SEPARATOR;
+        return described.stream().anyMatch(line -> line.contains(address));
     }
 }
