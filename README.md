@@ -76,6 +76,7 @@ scripts/
   common.py          shared helpers of the experiment scripts
   run_local.py       experiment L
   start_worker.sh    experiment M: starts the worker of one machine
+  build.ps1, start_worker.ps1   the same two steps for a worker on Windows (PowerShell)
   run_cluster.py     experiment M: baselines + coordinator, run on one machine
   analyze.py         summaries, figures and LaTeX tables of one results directory
 results_local/       raw data of experiment L (created by run_local.py)
@@ -138,6 +139,23 @@ Each distributed configuration starts W fresh worker JVMs (`-Xmx1536m`), runs on
    For each launch and size it measures, on this machine, the sequential baseline and the parallel method with T threads, then the distributed method with W = 1, 2, 3 workers (the first W listed).
 6. Write the machines (CPU, RAM, network: cable or Wi-Fi and its speed) in `results_cluster/machines.txt`; `workers.txt` already holds what each worker reported about itself.
 
+### A worker on Windows
+
+The coordinator and the experiment scripts need Linux, but a worker can run on Windows 10/11 with JDK 21 and git, from PowerShell (not WSL: its internal network makes Hazelcast announce an address the other machines cannot reach):
+
+```powershell
+git clone https://github.com/Pancrasi0/Big-Data-Individual-Assignment-IV.git
+cd Big-Data-Individual-Assignment-IV
+powershell -ExecutionPolicy Bypass -File scripts\build.ps1
+java -cp "out;lib\*" bigdata.matmul.Main test
+powershell -ExecutionPolicy Bypass -File scripts\start_worker.ps1 -Members 192.168.1.17,192.168.1.27,192.168.1.30 -Bind 192.168.1.30
+```
+
+* Note the `;` in the classpath on Windows (`:` on Linux).
+* The first time, Windows Firewall asks whether Java may accept connections: allow it on **private** networks, and make sure the Wi-Fi or Ethernet network is marked as private.
+* Set the power mode to best performance and keep the laptop on AC power.
+* Resident memory (`rss_kb`, `peak_rss_kb`) comes from `/proc` and stays empty for a Windows worker; the live heap after GC and the thread counts are still measured. The CPU model, physical cores and active power plan are asked to PowerShell and `powercfg` and appear in `workers.txt`.
+
 If the machines differ, the equal row blocks make the slowest machine set the pace; the per-worker compute times (`worker_compute_min_ns`, `worker_compute_max_ns`) show this imbalance.
 
 ## Inputs
@@ -157,6 +175,7 @@ If the machines differ, the equal row blocks make the slowest machine set the pa
   * `est_storage_bytes`: matrix data the process must hold (3·8·n² for a single JVM or the coordinator; 8·(n² + 2·rows·n) for a worker);
   * `heap_used_bytes`: live heap after GC — for workers, measured while they hold the data of one multiplication;
   * `rss_kb`, `peak_rss_kb`: current and peak resident set size of the process (`VmRSS`, `VmHWM`).
+  * `threads`, `peak_threads`: live and peak thread count of the process (`ThreadMXBean`), including the threads Hazelcast and the JVM create internally (network I/O, operation and housekeeping threads); recorded since commit `f0fa43c`.
 * **Network:** `payload_sent_bytes` / `payload_received_bytes` are the matrix bytes of one multiplication (computed, no protocol overhead). `net_loopback_bytes`, `net_external_rx_bytes`, `net_external_tx_bytes` are the coordinator machine's interface counters (`/proc/net/dev`) around each repetition: they include protocol overhead and any other traffic of the machine.
 
 ## Correctness
@@ -175,7 +194,7 @@ If the machines differ, the equal row blocks make the slowest machine set the pa
 
 `raw_measurements.csv` (one per results directory, all launches):
 
-`method, environment, launch, n, workers, threads_per_worker, total_threads, machines, seed, numeric_type, rep, phase, time_ns, distribute_ns, compute_ns, collect_ns, worker_compute_min_ns, worker_compute_max_ns, payload_sent_bytes, payload_received_bytes, net_loopback_bytes, net_external_rx_bytes, net_external_tx_bytes, node, est_storage_bytes, heap_used_bytes, rss_kb, peak_rss_kb, checksum, verified, status`
+`method, environment, launch, n, workers, threads_per_worker, total_threads, machines, seed, numeric_type, rep, phase, time_ns, distribute_ns, compute_ns, collect_ns, worker_compute_min_ns, worker_compute_max_ns, payload_sent_bytes, payload_received_bytes, net_loopback_bytes, net_external_rx_bytes, net_external_tx_bytes, node, est_storage_bytes, heap_used_bytes, rss_kb, peak_rss_kb, threads, peak_threads, checksum, verified, status`
 
 * **Phases:** `setup`, `warmup`, `multiply`, `verify`, `memory`.
 * `workers` is empty for the single-JVM methods; `machines` counts the distinct hosts of the workers used.
