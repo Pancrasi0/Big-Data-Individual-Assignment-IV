@@ -25,7 +25,7 @@ public record MeasurementRow(
             "distribute_ns", "compute_ns", "collect_ns", "worker_compute_min_ns", "worker_compute_max_ns",
             "payload_sent_bytes", "payload_received_bytes",
             "net_loopback_bytes", "net_external_rx_bytes", "net_external_tx_bytes",
-            "node", "est_storage_bytes", "heap_used_bytes", "rss_kb", "peak_rss_kb",
+            "node", "est_storage_bytes", "heap_used_bytes", "rss_kb", "peak_rss_kb", "threads", "peak_threads",
             "checksum", "verified", "status");
 
     private static final String NUMERIC_TYPE = "double";
@@ -125,7 +125,9 @@ public record MeasurementRow(
                 memory.map(m -> optional(m.estimatedStorageBytes())).orElse(EMPTY),
                 memory.map(m -> optional(m.heapUsedBytes())).orElse(EMPTY),
                 memory.map(m -> optional(m.residentKilobytes())).orElse(EMPTY),
-                memory.map(m -> optional(m.peakResidentKilobytes())).orElse(EMPTY));
+                memory.map(m -> optional(m.peakResidentKilobytes())).orElse(EMPTY),
+                memory.map(m -> Integer.toString(m.liveThreads())).orElse(EMPTY),
+                memory.map(m -> Integer.toString(m.peakThreads())).orElse(EMPTY));
     }
 
     private String resultColumns() {

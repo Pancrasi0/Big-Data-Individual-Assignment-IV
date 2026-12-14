@@ -2,6 +2,7 @@ package bigdata.matmul.distributed.task;
 
 import bigdata.matmul.benchmark.MemoryProbe;
 import bigdata.matmul.benchmark.SystemInfo;
+import bigdata.matmul.benchmark.ThreadProbe;
 import com.hazelcast.nio.ObjectDataInput;
 import com.hazelcast.nio.ObjectDataOutput;
 import com.hazelcast.nio.serialization.IdentifiedDataSerializable;
@@ -15,7 +16,7 @@ public final class WorkerReportTask implements Callable<WorkerReport>, Identifie
 
     @Override
     public WorkerReport call() {
-        return new WorkerReport(describeMachine(new SystemInfo()), measureMemory(new MemoryProbe()));
+        return new WorkerReport(describeMachine(new SystemInfo()), measureMemory(new MemoryProbe(), new ThreadProbe()));
     }
 
     private static WorkerReport.Machine describeMachine(SystemInfo info) {
@@ -32,10 +33,11 @@ public final class WorkerReportTask implements Callable<WorkerReport>, Identifie
                 info.scalingGovernor());
     }
 
-    private static WorkerReport.Memory measureMemory(MemoryProbe probe) {
+    private static WorkerReport.Memory measureMemory(MemoryProbe probe, ThreadProbe threads) {
         final long heapAfterGc = probe.liveHeapBytesAfterGc();
         return new WorkerReport.Memory(Runtime.getRuntime().maxMemory(), heapAfterGc,
-                probe.currentResidentKilobytes(), probe.peakResidentKilobytes());
+                probe.currentResidentKilobytes(), probe.peakResidentKilobytes(), threads.liveThreads(),
+                threads.peakThreads());
     }
 
     @Override

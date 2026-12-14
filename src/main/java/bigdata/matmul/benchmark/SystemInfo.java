@@ -21,15 +21,16 @@ public final class SystemInfo {
     private static final char KEY_VALUE_SEPARATOR = ':';
 
     public String cpuModel() {
-        return firstValueForKey(CPU_INFO, CPU_MODEL_KEY).orElse(UNKNOWN);
+        return firstValueForKey(CPU_INFO, CPU_MODEL_KEY).or(WindowsSystemQuery::cpuModel).orElse(UNKNOWN);
     }
 
+    /** On Windows (asked to PowerShell) this is the total of physical cores over all sockets. */
     public String physicalCoresPerSocket() {
-        return firstValueForKey(CPU_INFO, CPU_CORES_KEY).orElse(UNKNOWN);
+        return firstValueForKey(CPU_INFO, CPU_CORES_KEY).or(WindowsSystemQuery::physicalCores).orElse(UNKNOWN);
     }
 
     public String scalingGovernor() {
-        return firstLine(SCALING_GOVERNOR).orElse(UNKNOWN);
+        return firstLine(SCALING_GOVERNOR).or(WindowsSystemQuery::powerPlan).orElse(UNKNOWN);
     }
 
     public String hostName() {

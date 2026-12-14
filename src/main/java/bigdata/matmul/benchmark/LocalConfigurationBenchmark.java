@@ -17,6 +17,7 @@ final class LocalConfigurationBenchmark {
     private final BudgetPolicy budget;
     private final ResultSink sink;
     private final MemoryProbe memoryProbe;
+    private final ThreadProbe threadProbe = new ThreadProbe();
 
     LocalConfigurationBenchmark(MeasurementSettings settings, MultiplierFactory factory, BudgetPolicy budget,
             ResultSink sink, MemoryProbe memoryProbe) {
@@ -82,6 +83,7 @@ final class LocalConfigurationBenchmark {
     private void recordMemory(RunConfiguration configuration) {
         sink.write(MeasurementRow.memory(configuration, new MemorySample(SINGLE_JVM_NODE,
                 StorageEstimate.bytes(configuration.size()), memoryProbe.liveHeapBytesAfterGc(),
-                memoryProbe.currentResidentKilobytes(), memoryProbe.peakResidentKilobytes())));
+                memoryProbe.currentResidentKilobytes(), memoryProbe.peakResidentKilobytes(),
+                threadProbe.liveThreads(), threadProbe.peakThreads())));
     }
 }

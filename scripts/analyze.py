@@ -41,6 +41,7 @@ QUARTILE_LOW, QUARTILE_HIGH = 0.25, 0.75
 
 CONFIG_COLUMNS = ["method", "n", "workers", "threads_per_worker", "total_threads", "machines"]
 PHASE_COLUMNS = ["distribute_ns", "compute_ns", "collect_ns"]
+THREAD_COLUMNS = ["threads", "peak_threads"]
 
 # Reference categorical palette (light mode), first three slots: validated all-pairs for CVD.
 BLUE, ORANGE, AQUA = "#257de0", "#f47230", "#00b894"
@@ -153,11 +154,15 @@ def network_summary(frame):
 
 def memory_summary(frame):
     memory = frame[frame["phase"] == "memory"].copy()
+    for column in THREAD_COLUMNS:
+        if column not in memory:
+            memory[column] = np.nan  # results measured before thread counts were recorded
     memory["role"] = np.where(memory["node"].str.startswith("worker"), "workers", memory["node"])
     per_launch_role = memory.groupby(CONFIG_COLUMNS + ["launch", "role"]).agg(
         est_storage_mb=("est_storage_bytes", "sum"), heap_mb=("heap_used_bytes", "sum"),
         heap_max_node_mb=("heap_used_bytes", "max"), rss_mib=("rss_kb", "sum"),
-        peak_rss_mib=("peak_rss_kb", "sum")).reset_index()
+        peak_rss_mib=("peak_rss_kb", "sum"), threads=("threads", "sum"),
+        peak_threads=("peak_threads", "sum")).reset_index()
     summary = per_launch_role.groupby(CONFIG_COLUMNS + ["role"]).median(numeric_only=True).reset_index()
     for column in ["est_storage_mb", "heap_mb", "heap_max_node_mb"]:
         summary[column] = summary[column] / BYTES_PER_MB
@@ -397,13 +402,17 @@ def write_phase_table(phases, network, path):
 def write_memory_table(memory, path):
     """Only the largest size, so that the table fits on one page; summary_memory.csv holds every size."""
     memory = memory[memory["n"] == memory["n"].max()]
-    lines = [r"\begin{tabular}{@{}lllrrrr@{}}", r"\toprule",
+    with_threads = memory["threads"].notna().any()
+    thread_header = r" & \shortstack{Threads\\sum}" if with_threads else ""
+    lines = [r"\begin{tabular}{@{}lllrrrr" + ("r" if with_threads else "") + r"@{}}", r"\toprule",
              r"$n$ & Configuration & Process(es) & \shortstack{Estimated\\storage (MB)} & "
              r"\shortstack{Live heap\\after GC (MB)} & \shortstack{Largest heap\\one process (MB)} & "
-             r"\shortstack{RSS\\sum (MiB)} \\", r"\midrule"]
+             r"\shortstack{RSS\\sum (MiB)}" + thread_header + r" \\", r"\midrule"]
     for row in memory.itertuples():
+        rss = "--" if np.isnan(row.rss_mib) else f"{row.rss_mib:.0f}"
+        threads = (" & --" if np.isnan(row.threads) else f" & {row.threads:.0f}") if with_threads else ""
         lines.append(f"{row.n} & {config_label(row)} & {latex_escape(row.role)} & {row.est_storage_mb:.0f} & "
-                     f"{row.heap_mb:.1f} & {row.heap_max_node_mb:.1f} & {row.rss_mib:.0f} \\\\")
+                     f"{row.heap_mb:.1f} & {row.heap_max_node_mb:.1f} & {rss}{threads} \\\\")
     lines += [r"\bottomrule", r"\end{tabular}"]
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 

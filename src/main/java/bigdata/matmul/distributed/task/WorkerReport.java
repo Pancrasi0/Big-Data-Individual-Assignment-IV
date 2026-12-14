@@ -21,6 +21,8 @@ public final class WorkerReport implements IdentifiedDataSerializable {
     private long heapUsedAfterGcBytes;
     private long residentKilobytes;
     private long peakResidentKilobytes;
+    private int liveThreads;
+    private int peakThreads;
 
     public WorkerReport() {
     }
@@ -39,6 +41,8 @@ public final class WorkerReport implements IdentifiedDataSerializable {
         this.heapUsedAfterGcBytes = memory.heapUsedAfterGcBytes();
         this.residentKilobytes = memory.residentKilobytes();
         this.peakResidentKilobytes = memory.peakResidentKilobytes();
+        this.liveThreads = memory.liveThreads();
+        this.peakThreads = memory.peakThreads();
     }
 
     record Machine(String hostName, String cpuModel, String physicalCoresPerSocket, int logicalProcessors,
@@ -46,7 +50,8 @@ public final class WorkerReport implements IdentifiedDataSerializable {
             String scalingGovernor) {
     }
 
-    record Memory(long maxHeapBytes, long heapUsedAfterGcBytes, long residentKilobytes, long peakResidentKilobytes) {
+    record Memory(long maxHeapBytes, long heapUsedAfterGcBytes, long residentKilobytes, long peakResidentKilobytes,
+            int liveThreads, int peakThreads) {
     }
 
     public String hostName() {
@@ -63,6 +68,14 @@ public final class WorkerReport implements IdentifiedDataSerializable {
 
     public long peakResidentKilobytes() {
         return peakResidentKilobytes;
+    }
+
+    public int liveThreads() {
+        return liveThreads;
+    }
+
+    public int peakThreads() {
+        return peakThreads;
     }
 
     public String describeMachine() {
@@ -94,6 +107,8 @@ public final class WorkerReport implements IdentifiedDataSerializable {
         out.writeLong(heapUsedAfterGcBytes);
         out.writeLong(residentKilobytes);
         out.writeLong(peakResidentKilobytes);
+        out.writeInt(liveThreads);
+        out.writeInt(peakThreads);
     }
 
     @Override
@@ -111,6 +126,8 @@ public final class WorkerReport implements IdentifiedDataSerializable {
         heapUsedAfterGcBytes = in.readLong();
         residentKilobytes = in.readLong();
         peakResidentKilobytes = in.readLong();
+        liveThreads = in.readInt();
+        peakThreads = in.readInt();
     }
 
     @Override

@@ -29,6 +29,7 @@ final class DistributedConfigurationBenchmark {
     private final BudgetPolicy budget;
     private final ResultSink sink;
     private final MemoryProbe memoryProbe;
+    private final ThreadProbe threadProbe = new ThreadProbe();
     private final NetworkCounters networkCounters;
 
     DistributedConfigurationBenchmark(MeasurementSettings settings, BudgetPolicy budget, ResultSink sink,
@@ -110,7 +111,8 @@ final class DistributedConfigurationBenchmark {
         final int size = configuration.size();
         sink.write(MeasurementRow.memory(configuration, new MemorySample(COORDINATOR_NODE,
                 StorageEstimate.bytes(size), memoryProbe.liveHeapBytesAfterGc(),
-                memoryProbe.currentResidentKilobytes(), memoryProbe.peakResidentKilobytes())));
+                memoryProbe.currentResidentKilobytes(), memoryProbe.peakResidentKilobytes(),
+                threadProbe.liveThreads(), threadProbe.peakThreads())));
         multiplier.distributeOnly(a, b, size);
         final List<WorkerReport> reports = multiplier.workerReports();
         multiplier.releaseAllJobs();
@@ -125,7 +127,7 @@ final class DistributedConfigurationBenchmark {
         final String node = WORKER_NODE_PREFIX + (index + FIRST_WORKER_NUMBER) + NODE_ADDRESS_SEPARATOR
                 + worker.getAddress().getHost() + HOST_PORT_SEPARATOR + worker.getAddress().getPort();
         return new MemorySample(node, storageBytes, report.heapUsedAfterGcBytes(), report.residentKilobytes(),
-                report.peakResidentKilobytes());
+                report.peakResidentKilobytes(), report.liveThreads(), report.peakThreads());
     }
 
     private static void releaseQuietly(DistributedMultiplier multiplier) {
