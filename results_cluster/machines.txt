@@ -42,8 +42,8 @@ machine 3 (coordinator + worker 3 + single-JVM baselines)
   os / java:   Linux 7.3.8-arch1-1, OpenJDK 21.0.13.1
   network:     Ethernet, 1 Gb/s link
   governor:    performance
-  other load:  Hyprland session, one terminal only (worker 3 and run_cluster.py, launched from
-               Claude Code, which used 0.6 % CPU and 215 MiB just before the run)
+  other load:  Hyprland session, one terminal only (worker 3 and run_cluster.py were launched from it);
+               browser and Steam closed
 
 All workers ran with --worker-threads 6 and -Xmx2g, and kept running between configurations.
 workers.txt holds what each worker reported about its machine (one line per worker). Its power plan for
