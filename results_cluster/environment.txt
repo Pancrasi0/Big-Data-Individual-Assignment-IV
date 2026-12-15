@@ -30,4 +30,4 @@ timer = System.nanoTime (monotonic)
 tolerance = abs 1.0E-12, rel 1.0E-9
 compiler_flags = javac --release 21 (see scripts/build.sh)
 timed_region = one multiplication call; inputs and output array created outside; zero-fill of C inside the kernel; thread pool created and started outside; task submission and join inside
-other_load_on_machine = Hyprland session with one terminal only (the worker and run_cluster.py were launched from it); browser and Steam closed
+other_load_on_machine = Hyprland session with one terminal only (the worker and run_cluster.py were launched from it)
