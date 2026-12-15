@@ -152,6 +152,11 @@ def network_summary(frame):
     return network.sort_values(["n", "total_threads", "workers"]).reset_index(drop=True)
 
 
+def complete_sum(values):
+    """Sum over the processes; NaN if any of them has no value (a Windows worker does not report its RSS)."""
+    return values.sum(skipna=False)
+
+
 def memory_summary(frame):
     memory = frame[frame["phase"] == "memory"].copy()
     for column in THREAD_COLUMNS:
@@ -160,9 +165,9 @@ def memory_summary(frame):
     memory["role"] = np.where(memory["node"].str.startswith("worker"), "workers", memory["node"])
     per_launch_role = memory.groupby(CONFIG_COLUMNS + ["launch", "role"]).agg(
         est_storage_mb=("est_storage_bytes", "sum"), heap_mb=("heap_used_bytes", "sum"),
-        heap_max_node_mb=("heap_used_bytes", "max"), rss_mib=("rss_kb", "sum"),
-        peak_rss_mib=("peak_rss_kb", "sum"), threads=("threads", "sum"),
-        peak_threads=("peak_threads", "sum")).reset_index()
+        heap_max_node_mb=("heap_used_bytes", "max"), rss_mib=("rss_kb", complete_sum),
+        peak_rss_mib=("peak_rss_kb", complete_sum), threads=("threads", complete_sum),
+        peak_threads=("peak_threads", complete_sum)).reset_index()
     summary = per_launch_role.groupby(CONFIG_COLUMNS + ["role"]).median(numeric_only=True).reset_index()
     for column in ["est_storage_mb", "heap_mb", "heap_max_node_mb"]:
         summary[column] = summary[column] / BYTES_PER_MB

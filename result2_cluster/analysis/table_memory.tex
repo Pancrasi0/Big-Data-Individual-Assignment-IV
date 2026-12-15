@@ -1,0 +1,12 @@
+\begin{tabular}{@{}lllrrrr@{}}
+\toprule
+$n$ & Configuration & Process(es) & \shortstack{Estimated\\storage (MB)} & \shortstack{Live heap\\after GC (MB)} & \shortstack{Largest heap\\one process (MB)} & \shortstack{RSS\\sum (MiB)} \\
+\midrule
+3000 & Distributed 1$\times$6 & coordinator & 216 & 224.0 & 224.0 & 2920 \\
+3000 & Distributed 1$\times$6 & workers & 216 & 226.0 & 226.0 & 1775 \\
+3000 & Distributed 2$\times$6, 2 machines & coordinator & 216 & 223.1 & 223.1 & 1975 \\
+3000 & Distributed 2$\times$6, 2 machines & workers & 288 & 309.6 & 155.6 & 3483 \\
+3000 & Parallel, 6 thr. & single\_jvm & 216 & 217.7 & 217.7 & 708 \\
+3000 & Sequential i-k-j & single\_jvm & 216 & 217.7 & 217.7 & 709 \\
+\bottomrule
+\end{tabular}

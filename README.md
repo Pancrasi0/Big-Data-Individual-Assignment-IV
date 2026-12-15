@@ -81,6 +81,7 @@ scripts/
   analyze.py         summaries, figures and LaTeX tables of one results directory
 results_local/       raw data of experiment L (created by run_local.py)
 results_cluster/     raw data of experiment M (created by run_cluster.py)
+result2_cluster/     raw data of the earlier run of experiment M with two PCs (desktop + Linux laptop)
 report/latex/        report source; generated/ holds the tables and figures written by analyze.py --report
 ```
 

@@ -1,4 +1,4 @@
-$ java -Xms4g -Xmx4g -XX:+UseParallelGC -cp /home/pancrasio/Proyectos/uni/bigdata-assignment-4/out:/home/pancrasio/Proyectos/uni/bigdata-assignment-4/lib/* bigdata.matmul.Main local --sizes 1000 --warmup 2 --reps 5 --max-seconds 240 --out-dir /home/pancrasio/Proyectos/uni/bigdata-assignment-4/results_cluster --environment lan-2machines --launch 2 --variants sequential --threads 1
+$ java -Xms4g -Xmx4g -XX:+UseParallelGC -cp /home/pancrasio/Proyectos/uni/bigdata-assignment-4/out:/home/pancrasio/Proyectos/uni/bigdata-assignment-4/lib/* bigdata.matmul.Main local --sizes 1000 --warmup 2 --reps 5 --max-seconds 240 --out-dir /home/pancrasio/Proyectos/uni/bigdata-assignment-4/results_cluster --environment lan-3machines-wifi --launch 2 --variants sequential --threads 1
 Running self-tests (tolerance: abs 1.0E-12, rel 1.0E-9)...
 Self-tests: 446/446 passed.
   n=1000 ikj_sequential(threads=1) done

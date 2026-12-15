@@ -1,8 +1,8 @@
-members = 192.168.1.17,192.168.1.27
+members = 192.168.1.16,192.168.1.27,192.168.1.17
 worker_threads = 6
 workers = None
 cluster_name = matmul-a4
-environment = None
+environment = lan-3machines-wifi
 launches = 3
 sizes = 1000,2000,3000
 warmup = 2
@@ -13,5 +13,5 @@ out = results_cluster
 single_jvm_flags = -Xms4g -Xmx4g -XX:+UseParallelGC
 coordinator_flags = -Xms3g -Xmx3g -XX:+UseParallelGC --add-modules java.se --add-exports java.base/jdk.internal.ref=ALL-UNNAMED --add-opens java.base/java.lang=ALL-UNNAMED --add-opens java.base/sun.nio.ch=ALL-UNNAMED --add-opens java.management/sun.management=ALL-UNNAMED --add-opens jdk.management/com.sun.management.internal=ALL-UNNAMED
 worker_flags = see scripts/start_worker.sh (WORKER_HEAP)
-environment = lan-2machines
-worker_counts = [1, 2]
+environment = lan-3machines-wifi
+worker_counts = [1, 2, 3]

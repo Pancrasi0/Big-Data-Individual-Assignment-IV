@@ -1,29 +1,52 @@
-Experiment M: machines and network (written by hand; re-run of 2026-12-14 with commit 9555070,
-same machines, network and conditions as the first run of that day)
+Experiment M with THREE machines: machines and network (written by hand; run of 2026-12-15,
+15:35-16:10, commit 8ec7ed7, environment label lan-3machines-wifi)
 
-machine 1 (coordinator + worker 1 + single-JVM baselines)
+Order of --members: 192.168.1.16,192.168.1.27,192.168.1.17
+  The remote machines come first, so that the data already cross the network with W = 1:
+  W = 1 uses worker 1 (Windows laptop); W = 2 adds worker 2 (Linux laptop);
+  W = 3 adds worker 3 (desktop, the same machine as the coordinator, reached over loopback).
+
+machine 1 (worker 1)
+  host:        DESKTOP-0NEH411 (Windows laptop)
+  address:     192.168.1.16
+  cpu:         AMD Ryzen 5 5625U, 6 physical cores / 12 logical processors
+  ram:         5.8 GB visible to the system
+  os / java:   Windows 11 Pro, OpenJDK Temurin 21.0.13.1+2
+  network:     Wi-Fi 6 (802.11ax) at 5 GHz, channel 104, MediaTek MT7921 adapter;
+               link rate 1201/1201 Mb/s (nominal), signal 89 % (RSSI -43)
+  power:       on AC power; power mode "Maximum performance" (powercfg, and therefore workers.txt,
+               show the plan "Equilibrado" = Balanced)
+  firewall:    network marked as private only for the experiment; inbound rule for TCP 5701-5710
+  ping:        NOT blocked by Windows. From the desktop: before the run avg 11.7 ms (2.9-79.9, 10 packets),
+               after the run avg 4.4 ms (3.4-6.7, 10 packets)
+  other load:  not recorded
+
+machine 2 (worker 2)
+  host:        meowmeowmeow (Linux laptop)
+  address:     192.168.1.27
+  cpu:         AMD Ryzen 7 5825U, 8 physical cores / 16 logical processors (6 threads used by the worker)
+  ram:         16 GB
+  os / java:   Linux 7.3.8-1-cachyos, OpenJDK 21.0.13.1
+  network:     Wi-Fi 5 (802.11ac) at 5 GHz; link rate 390-433 Mb/s (nominal, not measured again in this run)
+  governor:    performance
+  power:       on AC power
+  ping:        from the desktop: before the run avg 49.8 ms (1.9-106.7, 10 packets),
+               after the run avg 57.7 ms (17.8-113.3, 10 packets)
+  other load:  no other applications open
+
+machine 3 (coordinator + worker 3 + single-JVM baselines)
   host:        pancrasiosCachyOS (desktop)
   address:     192.168.1.17
   cpu:         Intel Core i5-10400F @ 2.90 GHz, 6 physical cores / 12 logical processors
   ram:         16 GB
   os / java:   Linux 7.3.8-arch1-1, OpenJDK 21.0.13.1
-  network:     Ethernet, 1 Gb/s link, to the router (Livebox 7)
+  network:     Ethernet, 1 Gb/s link
   governor:    performance
-  other load:  Hyprland session, two kitty terminals only (worker 1 and run_cluster.py)
+  other load:  Hyprland session with its panel, and the Claude Code terminal session that ran worker 3
+               and run_cluster.py; browser and Steam closed
 
-machine 2 (worker 2)
-  host:        meowmeowmeow (laptop)
-  address:     192.168.1.27
-  cpu:         AMD Ryzen 7 5825U, 8 physical cores / 16 logical processors (6 threads used by the worker)
-  ram:         16 GB
-  os / java:   Linux 7.3.8-1-cachyos, OpenJDK 21 (repository at the same commit; details in workers.txt)
-  network:     Wi-Fi 5 (802.11ac, VHT-MCS 9, 80 MHz, 1 spatial stream) at 5.54 GHz to the same router;
-               link rate rx 390 Mb/s, tx 433 Mb/s (nominal, measured with `iw` after the first run);
-               ping from machine 1: 57-74 ms
-  governor:    performance
-  power:       on AC power
-  other load:  KDE Plasma session, one Konsole terminal only (worker 2)
-
-Both workers ran with --worker-threads 6 (the physical cores of the smaller machine) and -Xmx2g.
-The workers kept running between configurations (see the docstring of scripts/run_cluster.py).
-workers.txt holds what both workers reported about their machines (CPU, RAM, OS, JVM, governor).
+All workers ran with --worker-threads 6 and -Xmx2g, and kept running between configurations.
+workers.txt holds what each worker reported about its machine (one line per worker). Its power plan for
+the Windows worker has one unreadable character ("energia" with accent, Windows code page).
+The Windows worker does not report its resident memory (there is no /proc): its rss_kb is empty in
+raw_measurements.csv and the RSS sums that include it are shown as missing.

@@ -1,0 +1,24 @@
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Configuration & $p$ & Median (ms) & Launch range (ms) & $S$ & $E$ & $T/T_{\mathrm{par}}(p)$ \\
+\midrule
+\multicolumn{7}{@{}l}{\textbf{$n = 1000$}} \\
+Distributed 1$\times$6 & 6 & 176.0 & 174.8--176.3 & 3.07 & 0.51 & 1.81 \\
+Distributed 2$\times$6, 2 machines & 12 & 751.5 & 678.8--824.5 & 0.72 & 0.06 &  \\
+Parallel, 6 thr. & 6 & 97.2 & 92.9--110.3 & 5.56 & 0.93 &  \\
+Sequential i-k-j & 1 & 540.3 & 524.7--589.4 & 1.00 & 1.00 &  \\
+\addlinespace
+\multicolumn{7}{@{}l}{\textbf{$n = 2000$}} \\
+Distributed 1$\times$6 & 6 & 1257.4 & 1248.5--1281.5 & 4.35 & 0.73 & 1.37 \\
+Distributed 2$\times$6, 2 machines & 12 & 3496.4 & 3142.3--3574.9 & 1.57 & 0.13 &  \\
+Parallel, 6 thr. & 6 & 915.8 & 914.1--917.9 & 5.97 & 1.00 &  \\
+Sequential i-k-j & 1 & 5471.9 & 5345.8--5503.8 & 1.00 & 1.00 &  \\
+\addlinespace
+\multicolumn{7}{@{}l}{\textbf{$n = 3000$}} \\
+Distributed 1$\times$6 & 6 & 4168.7 & 4120.8--4302.1 & 4.37 & 0.73 & 1.28 \\
+Distributed 2$\times$6, 2 machines & 12 & 8106.2 & 7948.6--8218.1 & 2.25 & 0.19 &  \\
+Parallel, 6 thr. & 6 & 3262.3 & 3223.4--3283.1 & 5.58 & 0.93 &  \\
+Sequential i-k-j & 1 & 18200.7 & 18199.5--18771.0 & 1.00 & 1.00 &  \\
+\addlinespace
+\bottomrule
+\end{tabular}
