@@ -13,10 +13,10 @@ Two experiments:
 
 | Experiment | Where | What it can show | Script |
 |---|---|---|---|
-| **L** (local) | one machine, several worker JVMs talking over loopback | framework, serialization and process overhead; worker count vs threads at equal cores | `scripts/run_local.py` |
-| **M** (multi-machine) | 2–3 PCs on one LAN, one worker per PC | real network transfer and multi-machine scaling | `scripts/start_worker.sh` + `scripts/run_cluster.py` |
+| **M** (multi-machine, main) | 2–3 PCs on one LAN, one worker per PC | real network transfer and multi-machine scaling | `scripts/start_worker.sh` + `scripts/run_cluster.py` |
+| **L** (local, complementary) | one machine, several worker JVMs talking over loopback | framework, serialization and process overhead; worker count vs threads at equal cores | `scripts/run_local.py` |
 
-Experiment L is a *local execution with multiple workers*: it cannot show inter-machine network performance or multi-machine memory capacity, and every result from it is labelled `local-1machine`.
+Experiment M is the main experiment. Experiment L is a *local execution with multiple workers*, which the assignment admits only with the instructor's permission: it cannot show inter-machine network performance or multi-machine memory capacity, every result from it is labelled `local-1machine`, and it is reported only as a complement that separates framework overhead from network cost.
 
 ## How the distributed multiplication works
 
@@ -176,7 +176,7 @@ If the machines differ, the equal row blocks make the slowest machine set the pa
   * `est_storage_bytes`: matrix data the process must hold (3·8·n² for a single JVM or the coordinator; 8·(n² + 2·rows·n) for a worker);
   * `heap_used_bytes`: live heap after GC — for workers, measured while they hold the data of one multiplication;
   * `rss_kb`, `peak_rss_kb`: current and peak resident set size of the process (`VmRSS`, `VmHWM`).
-  * `threads`, `peak_threads`: live and peak thread count of the process (`ThreadMXBean`), including the threads Hazelcast and the JVM create internally (network I/O, operation and housekeeping threads); recorded since commit `f0fa43c`.
+  * `threads`, `peak_threads`: live and peak number of Java threads of the process (`ThreadMXBean`), including the threads Hazelcast creates internally (network I/O, operation and housekeeping threads) and the JVM's own Java threads, but not its native garbage-collection and JIT-compilation threads; recorded since commit `f0fa43c`.
 * **Network:** `payload_sent_bytes` / `payload_received_bytes` are the matrix bytes of one multiplication (computed, no protocol overhead). `net_loopback_bytes`, `net_external_rx_bytes`, `net_external_tx_bytes` are the coordinator machine's interface counters (`/proc/net/dev`) around each repetition: they include protocol overhead and any other traffic of the machine.
 
 ## Correctness
