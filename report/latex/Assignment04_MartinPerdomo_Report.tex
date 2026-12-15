@@ -44,7 +44,7 @@
 \maketitle
 
 \begin{abstract}
-\noindent We implemented a distributed dense matrix multiplication in Java on the Hazelcast in-memory computing platform and measured how it scales with the number of workers. The rows of $A$ are split into one contiguous block per worker, every worker receives the whole of $B$, computes its rows of $C$ with the i-k-j kernel of Assignment~3 and returns them; the coordinator times the three phases (distribute, compute, collect) separately. The distributed result is bit-identical to the sequential kernel for every layout. We compare it with the basic i-j-k method of Assignment~1 and the sequential and shared-memory parallel methods of Assignment~3 on identical 64-bit inputs, in 3 independent launches per configuration (5 repetitions each; medians of the launch medians reported). On one machine with 6 cores (experiment L, $n = 1000$--$3000$), the best distributed layout, one worker with 6 threads, reaches a speedup of 4.1 at $n = 3000$, against 5.3 for the parallel method; at equal threads the distributed method is 1.1--2.7 times slower than the parallel one, and among the layouts that use all cores, fewer workers with more threads are faster at $n = 2000$ and 3000 (at $n = 1000$ the $2\times3$ and $3\times2$ layouts are within the spread between launches). Moving data takes 2--27\,\% of the end-to-end time, a share that falls as $n$ grows; several single-threaded worker JVMs also compute more slowly than threads that share one copy of $B$. Memory grows with the number of workers: at $n = 3000$, six workers and the coordinator hold 870\,MB of live heap, against 218\,MB for one JVM. Across three machines (experiment M: a desktop on Ethernet and two laptops on Wi-Fi), going from one remote worker to three cuts the compute phase at $n = 3000$ from 4.5 to 1.5\,s, but the end-to-end time only from 13.1 to 9.2\,s, because sending $B$ and collecting $C$ take 63--94\,\% of it: three machines are twice as fast as the sequential method at $n = 3000$ and three times slower than the parallel method on the desktop alone (3.1\,s). The conclusions hold for the tested machines, network, JVM and partitioning.
+\noindent We implemented a distributed dense matrix multiplication in Java on the Hazelcast in-memory computing platform and measured how it scales with the number of workers. The rows of $A$ are split into one contiguous block per worker, every worker receives the whole of $B$, computes its rows of $C$ with the i-k-j kernel of Assignment~3 and returns them; the coordinator times the three phases (distribute, compute, collect) separately. The distributed result is bit-identical to the sequential kernel for every layout. We compare it with the basic i-j-k method of Assignment~1 and the sequential and shared-memory parallel methods of Assignment~3 on identical 64-bit inputs, with 3 launches per configuration (5 repetitions each; medians of the launch medians reported). Across three machines (a desktop on Ethernet and two laptops on Wi-Fi, $n = 1000$--$3000$), going from one remote worker to three cuts the compute phase at $n = 3000$ from 4.5 to 1.5\,s, but the end-to-end time only from 13.1 to 9.2\,s, because sending $B$ and collecting $C$ take 63--94\,\% of it: three machines are twice as fast as the sequential method at $n = 3000$ and three times slower than the parallel method on the desktop alone (3.1\,s). Every worker holds a full copy of $B$, so the memory per worker falls with the number of machines only towards $8n^2$ bytes (132\,MB per worker with three machines at $n = 3000$, against 218\,MB for one JVM). A complementary local execution on one 6-core machine separates the cost of the framework from that of the network: there the best distributed layout, one worker with 6 threads, reaches a speedup of 4.1 at $n = 3000$ against 5.3 for the parallel method, the distributed method is 1.1--2.7 times slower than the parallel one at equal threads, moving data takes 2--27\,\% of the time, and several single-threaded worker JVMs compute more slowly than threads that share one copy of $B$. The conclusions hold for the tested machines, network, JVM and partitioning.
 \end{abstract}
 
 \section{Introduction and objective}
@@ -115,13 +115,13 @@ Matrix $A$ is generated with \code{java.util.Random} and seed 42, $B$ with seed 
 
 \subsection{Experiments and environment}
 
-\paragraph{Experiment L (one machine).} Everything runs on one machine with $P$ physical cores: the coordinator and $W$ worker JVMs talk over the loopback interface. The parallel method is measured with $p$ = every divisor of $P$; the distributed method with the layouts $W\times 1$ for every divisor $W$ of $P$ (strong scaling with single-threaded workers) and every split $W\times T$ with $W\cdot T = P$ (all cores used, different mix of processes and threads). This is a \emph{local execution with multiple workers}: it measures the framework, serialization and process overhead, but not inter-machine network performance or multi-machine memory capacity. It complements experiment M, which uses several machines.
+Two experiments are reported. Experiment M, on several machines, is the main one; experiment L, on one machine, is a complementary local execution.
 
 \paragraph{Experiment M (several machines).} Three machines on one home network, listed in the order in which the workers are added:
 \begin{enumerate}
   \item \textbf{Windows laptop:} AMD Ryzen 5 5625U, 6 physical cores, 5.8\,GB of visible RAM, Windows~11 Pro, Wi-Fi~6 at 5\,GHz (nominal link rate 1201\,Mb/s; ping from the desktop: 4--12\,ms on average).
   \item \textbf{Linux laptop:} AMD Ryzen 7 5825U, 8 physical cores, 16\,GB, Wi-Fi~5 at 5\,GHz (nominal link rate 390--433\,Mb/s; ping: 50--58\,ms on average).
-  \item \textbf{Desktop} of experiment L: Intel Core i5-10400F, 6 physical cores, 16\,GB, Linux, Ethernet at 1\,Gb/s.
+  \item \textbf{Desktop} (also the machine of experiment L): Intel Core i5-10400F, 6 physical cores, 16\,GB, Linux, Ethernet at 1\,Gb/s.
 \end{enumerate}
 All run OpenJDK~21. The CPU governor was \code{performance} on the Linux machines and the power mode was maximum performance on Windows; both laptops were on mains power. One worker runs on each machine with $T = 6$ threads, the physical cores of the smaller machines. The coordinator runs on the desktop, where the baselines are also measured. The remote machines come first so that the data already cross the network with $W = 1$: $W = 1$ uses only the Windows laptop, $W = 2$ adds the Linux laptop, and $W = 3$ adds the desktop, whose worker exchanges its data with the coordinator over loopback. The workers keep running between configurations. The machines describe themselves in \code{results\_cluster/workers.txt}; the network is described in \code{results\_cluster/machines.txt}, written by hand.
 
@@ -129,11 +129,19 @@ An earlier run used two machines, the desktop as worker~1 and the Linux laptop a
 
 \begin{table}[H]
 \centering\small
+\caption{Environment of experiment M, from \code{environment.txt} of the coordinator machine (the desktop); all three machines are described in \code{results\_cluster/machines.txt} and \code{workers.txt}.}\label{tab:envM}
+\inputgenerated{cluster/table_environment.tex}{environment table of experiment M}
+\end{table}
+
+\paragraph{Experiment L (one machine, complementary).} Everything runs on one machine with $P$ physical cores: the coordinator and $W$ worker JVMs talk over the loopback interface. The parallel method is measured with $p$ = every divisor of $P$; the distributed method with the layouts $W\times 1$ for every divisor $W$ of $P$ (strong scaling with single-threaded workers) and every split $W\times T$ with $W\cdot T = P$ (all cores used, different mix of processes and threads). This is a \emph{local execution with multiple workers}, which the assignment admits only with the instructor's permission: it measures the framework, serialization and process overhead, but not inter-machine network performance or multi-machine memory capacity. It is reported as a complement to experiment M, to separate the cost of the framework from that of the network; the conclusions about scaling across machines rest on experiment M only.
+
+\begin{table}[H]
+\centering\small
 \caption{Environment of experiment L, from \code{environment.txt} (written by the first JVM).}\label{tab:envL}
 \inputgenerated{local/table_environment.tex}{environment table of experiment L}
 \end{table}
 
-\paragraph{JVM settings.} Single-JVM methods: \code{-Xms4g -Xmx4g -XX:+UseParallelGC} (as in Assignment~3). Coordinator: \code{-Xms3g -Xmx3g -XX:+UseParallelGC}. Workers: \code{-Xmx1536m -XX:+UseParallelGC} (no fixed minimum, because up to $P$ workers share one machine; \code{-Xmx2g} in experiment M). Coordinator and workers also get the \code{--add-opens} flags that Hazelcast recommends. Hazelcast~5.7.0 Community Edition, TCP/IP discovery (no multicast), phone-home disabled, executor pool of 2 threads per member.
+\paragraph{JVM settings.} Single-JVM methods: \code{-Xms4g -Xmx4g -XX:+UseParallelGC} (as in Assignment~3). Coordinator: \code{-Xms3g -Xmx3g -XX:+UseParallelGC}. Workers: \code{-Xmx2g -XX:+UseParallelGC} in experiment M, and \code{-Xmx1536m -XX:+UseParallelGC} in experiment L, where up to $P$ workers share one machine (no fixed minimum heap in either). Coordinator and workers also get the \code{--add-opens} flags that Hazelcast recommends. Hazelcast~5.7.0 Community Edition, TCP/IP discovery (no multicast), phone-home disabled, executor pool of 2 threads per member.
 
 \subsection{Correctness}
 
@@ -143,22 +151,82 @@ Every benchmark first runs 439 self-tests (446 since commit \code{2c9a730}, as i
 
 \begin{itemize}
   \item \textbf{Timer and boundary.} \code{System.nanoTime} (monotonic). Single-JVM methods: one multiplication call, exactly as in Assignment~3. Distributed method: \emph{end-to-end} on the coordinator, from preparing the first block until $C$ is complete; inside are copying the row blocks, serialization, transfer, storage on the workers, the worker kernels, returning the blocks and copying them into $C$. Outside are generating the inputs, starting the JVMs and forming the cluster (reported separately), and verification. The three phase times are measured on the coordinator and add up to the end-to-end time; the compute phase therefore includes the request and reply messages, while the kernel time of every worker is reported separately. Comparisons between single-JVM and distributed methods use these two different boundaries and are labelled as such: the single-JVM boundary has no data movement because there is none.
-  \item \textbf{Launches and repetitions.} Every configuration is measured in 3 independent launches (fresh JVMs; in experiment L also a fresh cluster), each with 2 warm-up runs (recorded, excluded) and 5 measured repetitions. Within a launch, the order is: for each size, the single-JVM methods, then the distributed layouts by increasing total threads.
+  \item \textbf{Launches and repetitions.} Every configuration is measured in 3 launches, each with 2 warm-up runs (recorded, excluded) and 5 measured repetitions. In experiment L every launch starts fresh JVMs and a fresh cluster. In experiment M every configuration starts a fresh coordinator JVM and the baselines run in fresh JVMs, but the workers keep running for the whole session: its launches are independent for the coordinator, not for the workers' compiled code and heap. Within a launch, the order is: for each size, the single-JVM methods, then the distributed layouts by increasing total threads.
   \item \textbf{Statistics.} For each launch, the median and interquartile range of its 5 repetitions; for each configuration, the \emph{median of the launch medians} and the \emph{range of the launch medians}. Speedup $S = T_{\mathrm{seq}}/T$ and efficiency $E = S/(W\cdot T)$ from the summary medians; $T/T_{\mathrm{par}}(p)$ divides a distributed time by the parallel time with the same total number of threads.
-  \item \textbf{Memory.} Estimated matrix storage ($3\cdot 8n^2$ bytes for one JVM or the coordinator, $8(n^2 + 2\,|R_w|\,n)$ for a worker), live heap after garbage collection, and current and peak resident set size (\code{VmRSS}, \code{VmHWM}) of every process on Linux. Workers are measured while they hold the data of one multiplication (sent again, untimed, after the measured repetitions).
+  \item \textbf{Memory.} Estimated matrix storage ($3\cdot 8n^2$ bytes for one JVM or the coordinator, $8(n^2 + 2\,|R_w|\,n)$ for a worker), live heap after garbage collection, and current and peak resident set size (\code{VmRSS}, \code{VmHWM}) of every process on Linux. Workers are measured while they hold the data of one multiplication (sent again, untimed, after the measured repetitions). Resident memory is read from \code{/proc}, so it is not available for the Windows worker of experiment M.
+  \item \textbf{Threads.} Next to the memory, every process records its live and peak number of Java threads (\code{ThreadMXBean}): the computing threads, the executor pool, Hazelcast's internal network, operation and housekeeping threads, and the JVM's own Java threads. The JVM's native garbage-collection and JIT-compilation threads are not Java threads and are not counted. Thread counts were added after experiment L had been measured (commit \code{f0fa43c}), so they exist for experiment M only.
   \item \textbf{Data volume.} The payload of one multiplication, $8n^2(1+W)$ bytes sent and $8n^2$ received, and the byte counters of the coordinator machine's network interfaces (\code{/proc/net/dev}) around each repetition, which include protocol overhead and any other traffic of the machine; loopback traffic (experiment L) is counted once.
   \item \textbf{Budgets.} One multiplication may take at most 240\,s; the matrices held by the measuring JVM are limited to 3072\,MB and to 85\,\% of its heap. A timeout, an out-of-memory error or a failed worker is recorded with its status and never given an invented time.
 \end{itemize}
 
 \section{Results}
 
-All 195 verifications passed and no run reached a time or memory budget. The parallel method remains the fastest way to use one machine; the distributed method pays for moving data and, on one machine, for running several JVMs; over Wi-Fi the data movement dominates. All numbers below come from the \code{analysis/} directories of \code{results\_local/}, \code{results\_cluster/} (three machines) and \code{result2\_cluster/} (two machines).
+All 195 verifications passed and no run reached a time or memory budget. Over Wi-Fi, moving data dominates the distributed method; the local execution shows that, even without a network, the parallel method remains the fastest way to use one machine, because the distributed method also pays for running several JVMs. Experiment M comes first, then the complementary experiment L. All numbers below come from the \code{analysis/} directories of \code{results\_cluster/} (three machines), \code{result2\_cluster/} (two machines) and \code{results\_local/}.
 
-\subsection{Experiment L: runtime, speedup and efficiency}
+\subsection{Experiment M: runtime and scaling}
 
 \begin{table}[H]
 \centering\small
-\caption{Experiment L. Median of the 3 launch medians (end-to-end time per multiplication), range of the launch medians, speedup $S$ against the sequential method of the same size, efficiency $E = S/p$ with $p$ the total threads, and, for the distributed layouts, the time relative to the parallel method with the same $p$.}\label{tab:runtimeL}
+\caption{Experiment M. Median of the 3 launch medians (end-to-end time per multiplication), range of the launch medians, speedup $S$ against the sequential method of the same size, efficiency $E = S/p$ with $p$ the total threads, and the time relative to the parallel method with the same $p$. The baselines run on the desktop. The $1\times6$ layout runs on the Windows laptop and receives its data over Wi-Fi, so its last column mixes hardware and network and does not compare distribution with threads on one machine; for 12 and 18 threads no single machine can run the parallel method.}\label{tab:runtimeM}
+\inputgenerated{cluster/table_runtime.tex}{runtime table of experiment M}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\caption{Experiment M. Distributed phases and bytes measured on the coordinator machine's network interfaces.}\label{tab:phasesM}
+\resizebox{\linewidth}{!}{\inputgenerated{cluster/table_phases.tex}{phase table of experiment M}}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\figuregenerated{cluster/fig_phases.pdf}{1.0}{phase figure of experiment M}
+\caption{Experiment M. Median time of each phase with 1, 2 and 3 machines.}\label{fig:phasesM}
+\end{figure}
+
+\paragraph{Three machines.} Each added machine shortens the end-to-end time at $n = 2000$ and 3000: from 5.12 to 4.94 and 4.09\,s, and from 13.10 to 11.66 and 9.19\,s. From one machine to two the gain is small and the launch ranges overlap; with three machines, only at $n = 3000$ is the whole range (8.7--11.0\,s) below that of one machine (13.1--13.5\,s). At $n = 1000$ two machines have a higher median than one (1.63 against 1.24\,s), within a wide spread (1.03--2.48\,s with one), and three take 0.91\,s. Against the sequential method the speedup with three machines is 0.59, 1.31 and 1.98 for $n = 1000$, 2000 and 3000. The parallel method on the desktop alone, with 6 threads instead of 18, is faster at every size: 3.10\,s at $n = 3000$, three times less.
+
+\paragraph{Phases.} The compute phase scales well: at $n = 3000$ it takes 4.50, 2.19 and 1.49\,s with one, two and three machines, 2.1 and 3.0 times less than with one; on its own, the last value would be a speedup of 12.2 over the sequential method with 18 threads. The kernels are unbalanced, however: the slowest worker takes 1.8--2.0 times as long as the fastest. Distribution and collection take 8.20\,s with one machine, 9.36\,s with two and 7.74\,s with three, that is 63, 80 and 84\,\% of the end-to-end time at $n = 3000$, and up to 94\,\% at $n = 1000$.
+
+\paragraph{Network.} At $n = 3000$ the desktop sends 144.5, 217.3 and 193.0\,MB over the network per multiplication with one, two and three machines, and receives 75.7, 78.0 and 52.6\,MB. The third worker adds no network traffic, because it runs on the coordinator's machine: it even removes some, since the rows it computes no longer travel. This matches the times: from two to three machines the matrix data sent over the network fall by 11\,\% (216 to 192\,MB) and the distribution phase by 11\,\% (6.72 to 5.97\,s); the rows of $C$ returned over the network and the collection phase both fall by a third. The effective rate of distribution over Wi-Fi is about 30--32\,MB/s (240--260\,Mb/s) whether one laptop or two receive data, and 21--27\,MB/s for collection. Connecting the coordinator to the running workers took 0.53--0.96\,s.
+
+\subsection{Experiment M: memory and threads}
+
+\begin{table}[H]
+\centering\small
+\caption{Experiment M. Memory and threads per process group at the largest size, $n = 3000$, medians over the launches (every size is in \code{results\_cluster/analysis/summary\_memory.csv}). MB $=10^6$ bytes, MiB $=2^{20}$ bytes. For workers the values are summed over all workers; ``largest heap'' is the largest single worker. The resident memory of the Windows worker was not recorded, so no RSS sum is given for the workers (--). Threads: live Java threads of the process.}\label{tab:memoryM}
+\resizebox{\linewidth}{!}{\inputgenerated{cluster/table_memory.tex}{memory table of experiment M}}
+\end{table}
+
+The coordinator holds $A$, $B$ and $C$: 223\,MB of live heap at $n = 3000$, as one JVM does (218\,MB). Each worker holds its rows of $A$ and $C$ and the whole of $B$: at $n = 3000$ the largest worker heap is 227, 156 and 132\,MB with one, two and three machines (estimates 216, 144 and 120\,MB), and the workers together hold 227, 311 and 394\,MB, 5--9\,\% above $(W+2)\cdot 8n^2$. The memory needed per machine therefore falls as machines are added, but never below the 72\,MB of $B$: with this row decomposition, a matrix $B$ larger than the memory of one worker cannot be multiplied, however many machines are added. Resident memory reflects the sizing of each JVM more than its data: the coordinator, started with a fixed 3\,GB heap, occupies 2.2--2.8\,GiB, and the Linux workers 0.8--1.9\,GiB at $n = 3000$ (the Windows worker: not recorded).
+
+Each worker runs 76--95 live Java threads: 6 compute, up to 2 form the executor pool, and the rest are Hazelcast's network, operation and housekeeping threads and the JVM's own Java threads. The coordinator, a Hazelcast client, runs 35--39, against 6 for the sequential JVM and 12 for the parallel JVM. The extra threads are mostly idle while the kernels run, but they share the cores with the computing threads while data are received and sent.
+
+\subsection{Experiment M: comparison with the run on two machines}
+
+Table~\ref{tab:twoRuns} puts both runs side by side. A single worker on the desktop takes 4.17\,s at $n = 3000$; the same method with its only worker on the Windows laptop takes 13.10\,s, 3.1 times more, of which 7.7\,s are additional data movement. The desktop and the Linux laptop together (8.11\,s) were also faster than the three machines (9.19\,s), because only one copy of $B$ crossed the Wi-Fi network instead of two. The fastest distributed configuration is therefore the one that does not use the network.
+
+\begin{table}[H]
+\centering\small
+\caption{Experiment M. Median end-to-end time (s) in the two runs. Desktop: coordinator's machine.}\label{tab:twoRuns}
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+Run & Workers & $n = 1000$ & $n = 2000$ & $n = 3000$ \\
+\midrule
+Two machines (14 Dec.) & Desktop & 0.18 & 1.26 & 4.17 \\
+ & Desktop + Linux laptop & 0.75 & 3.50 & 8.11 \\
+\addlinespace
+Three machines (15 Dec.) & Windows laptop & 1.24 & 5.12 & 13.10 \\
+ & Windows + Linux laptops & 1.63 & 4.94 & 11.66 \\
+ & Windows + Linux laptops + desktop & 0.91 & 4.09 & 9.19 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Experiment L (one machine): runtime, speedup and efficiency}
+
+\begin{table}[H]
+\centering\small
+\caption{Experiment L. Same columns as Table~\ref{tab:runtimeM}; here every method, including the distributed layouts, runs on the desktop.}\label{tab:runtimeL}
 \inputgenerated{local/table_runtime.tex}{runtime table of experiment L}
 \end{table}
 
@@ -208,62 +276,11 @@ The share of distribute + collect in the end-to-end time falls with $n$ in every
 \resizebox{\linewidth}{!}{\inputgenerated{local/table_memory.tex}{memory table of experiment L}}
 \end{table}
 
-One JVM holds the three matrices: 218\,MB of live heap at $n = 3000$ (estimate 216\,MB) and 0.69--0.71\,GiB resident. In the distributed method the coordinator holds the same three matrices (223\,MB), and the workers together hold $(W+2)\cdot 8n^2$ bytes: their summed live heap at $n = 3000$ is 226, 309, 393 and 646\,MB for 1, 2, 3 and 6 single-threaded workers, 4--12\,\% above the estimate (216, 288, 360 and 576\,MB). With six workers the whole computation therefore holds 870\,MB of live heap, four times one JVM, mostly copies of $B$ (72\,MB per worker). Resident memory grows even more, because every JVM carries its own runtime, Hazelcast and heap reserve: the six workers of $6\times1$ occupy 5.2\,GiB (peak 7.8\,GiB) and the coordinator 3.1\,GiB, against 0.71\,GiB for one JVM. Resident memory is not matrix data and is not compared with the estimate.
-
-\subsection{Experiment M: several machines}
-
-\begin{table}[H]
-\centering\small
-\caption{Environment of experiment M (coordinator machine; all machines are described in \code{results\_cluster/machines.txt}).}\label{tab:envM}
-\inputgenerated{cluster/table_environment.tex}{environment table of experiment M}
-\end{table}
-
-\begin{table}[H]
-\centering\small
-\caption{Experiment M. Same columns as Table~\ref{tab:runtimeL}.}\label{tab:runtimeM}
-\inputgenerated{cluster/table_runtime.tex}{runtime table of experiment M}
-\end{table}
-
-\begin{table}[H]
-\centering\small
-\caption{Experiment M. Distributed phases and bytes measured on the coordinator machine's network interfaces.}\label{tab:phasesM}
-\resizebox{\linewidth}{!}{\inputgenerated{cluster/table_phases.tex}{phase table of experiment M}}
-\end{table}
-
-\begin{figure}[H]
-\centering
-\figuregenerated{cluster/fig_phases.pdf}{1.0}{phase figure of experiment M}
-\caption{Experiment M. Median time of each phase with 1, 2 and 3 machines.}\label{fig:phasesM}
-\end{figure}
-
-\paragraph{Three machines.} Each added machine shortens the end-to-end time at $n = 2000$ and 3000: from 5.12 to 4.94 and 4.09\,s, and from 13.10 to 11.66 and 9.19\,s. From one machine to two the gain is small and the launch ranges overlap; with three machines, only at $n = 3000$ is the whole range (8.7--11.0\,s) below that of one machine (13.1--13.5\,s). At $n = 1000$ two machines have a higher median than one (1.63 against 1.24\,s), within a wide spread (1.03--2.48\,s with one), and three take 0.91\,s. Against the sequential method the speedup with three machines is 0.59, 1.31 and 1.98 for $n = 1000$, 2000 and 3000. The parallel method on the desktop alone, with 6 threads instead of 18, is faster at every size: 3.10\,s at $n = 3000$, three times less.
-
-\paragraph{Phases.} The compute phase scales well: at $n = 3000$ it takes 4.50, 2.19 and 1.49\,s with one, two and three machines, 2.1 and 3.0 times less than with one; on its own, the last value would be a speedup of 12.2 over the sequential method with 18 threads. The kernels are unbalanced, however: the slowest worker takes 1.8--2.0 times as long as the fastest. Distribution and collection take 8.20\,s with one machine, 9.36\,s with two and 7.74\,s with three, that is 63, 80 and 84\,\% of the end-to-end time at $n = 3000$, and up to 94\,\% at $n = 1000$.
-
-\paragraph{Network.} At $n = 3000$ the desktop sends 144.5, 217.3 and 193.0\,MB over the network per multiplication with one, two and three machines, and receives 75.7, 78.0 and 52.6\,MB. The third worker adds no network traffic, because it runs on the coordinator's machine: it even removes some, since the rows it computes no longer travel. This matches the times: from two to three machines the matrix data sent over the network fall by 11\,\% (216 to 192\,MB) and the distribution phase by 11\,\% (6.72 to 5.97\,s); the rows of $C$ returned over the network and the collection phase both fall by a third. The effective rate of distribution over Wi-Fi is about 30--32\,MB/s (240--260\,Mb/s) whether one laptop or two receive data, and 21--27\,MB/s for collection. Connecting the coordinator to the running workers took 0.53--0.96\,s.
-
-\paragraph{Comparison with the run on two machines.} Table~\ref{tab:twoRuns} puts both runs side by side. A single worker on the desktop takes 4.17\,s at $n = 3000$; the same method with its only worker on the Windows laptop takes 13.10\,s, 3.1 times more, of which 7.7\,s are additional data movement. The desktop and the Linux laptop together (8.11\,s) were also faster than the three machines (9.19\,s), because only one copy of $B$ crossed the Wi-Fi network instead of two. The fastest distributed configuration is therefore the one that does not use the network.
-
-\begin{table}[H]
-\centering\small
-\caption{Experiment M. Median end-to-end time (s) in the two runs. Desktop: coordinator's machine.}\label{tab:twoRuns}
-\begin{tabular}{@{}llrrr@{}}
-\toprule
-Run & Workers & $n = 1000$ & $n = 2000$ & $n = 3000$ \\
-\midrule
-Two machines (14 Dec.) & Desktop & 0.18 & 1.26 & 4.17 \\
- & Desktop + Linux laptop & 0.75 & 3.50 & 8.11 \\
-\addlinespace
-Three machines (15 Dec.) & Windows laptop & 1.24 & 5.12 & 13.10 \\
- & Windows + Linux laptops & 1.63 & 4.94 & 11.66 \\
- & Windows + Linux laptops + desktop & 0.91 & 4.09 & 9.19 \\
-\bottomrule
-\end{tabular}
-\end{table}
+One JVM holds the three matrices: 218\,MB of live heap at $n = 3000$ (estimate 216\,MB) and 0.69--0.71\,GiB resident. In the distributed method the coordinator holds the same three matrices (223\,MB), and the workers together hold $(W+2)\cdot 8n^2$ bytes: their summed live heap at $n = 3000$ is 226, 309, 393 and 646\,MB for 1, 2, 3 and 6 single-threaded workers, 4--12\,\% above the estimate (216, 288, 360 and 576\,MB). With six workers the whole computation therefore holds 870\,MB of live heap, four times one JVM, mostly copies of $B$ (72\,MB per worker). Resident memory grows even more, because every JVM carries its own runtime, Hazelcast and heap reserve: the six workers of $6\times1$ occupy 5.2\,GiB (peak 7.8\,GiB) and the coordinator 3.1\,GiB, against 0.71\,GiB for one JVM. Resident memory is not matrix data and is not compared with the estimate. Thread counts were not yet recorded when experiment L was measured.
 
 \subsection{Correctness and limits}
 
-All 195 verifications passed (Freivalds' test, one per configuration and launch: 114 in experiment L, 45 in experiment M with three machines and 36 with two). Every i-k-j configuration of one size, on one, two or three machines, with Linux or Windows workers, produced the same checksum ($2.249774\cdot10^{9}$, $1.800248\cdot10^{10}$ and $6.075823\cdot10^{10}$ for $n = 1000$, 2000 and 3000): the distributed result is bit-identical to the sequential one. The basic i-j-k method had a maximum relative difference of 0. No run ended with a status other than OK. The longest single multiplication took 28.5\,s, far below the 240\,s budget, and $n = 3000$ was the largest size attempted and tested.
+All 195 verifications passed (Freivalds' test, one per configuration and launch: 45 in experiment M with three machines, 36 with two and 114 in experiment L). Every i-k-j configuration of one size, on one, two or three machines, with Linux or Windows workers, produced the same checksum ($2.249774\cdot10^{9}$, $1.800248\cdot10^{10}$ and $6.075823\cdot10^{10}$ for $n = 1000$, 2000 and 3000): the distributed result is bit-identical to the sequential one. The basic i-j-k method had a maximum relative difference of 0. No run ended with a status other than OK. The longest single multiplication took 28.5\,s, far below the 240\,s budget, and $n = 3000$ was the largest size attempted and tested.
 
 In experiment L, the configuration $6\times1$ at $n = 3000$ of launch~3 was interrupted after 2 of its 5 repetitions on 9 December. It was run again, complete, on 14 December; the interrupted rows are kept apart in \code{results\_local/interrupted\_launch3\_n3000\_distributed\_6x1.csv}, and the summary median of that configuration moved from 9.03\,s (with them) to 8.88\,s.
 
@@ -271,7 +288,7 @@ In experiment L, the configuration $6\times1$ at $n = 3000$ of launch~3 was inte
 
 \subsection{Answer to the research question}
 
-Row-block distribution on Hazelcast scales the computation, but the end-to-end time scales less. On one 6-core machine, the compute phase scales with the threads inside one worker almost like the parallel method, but much less across several worker JVMs, and the end-to-end time is always 1.1--2.7 times that of the parallel method with the same threads; the best layout is one worker with all cores (speedup 4.1 at $n = 3000$, against 5.3). There, distribution, collection and framework overhead take 2--27\,\% of the time, less for larger $n$; the rest is computation, which is slower in many single-threaded JVMs than in threads sharing one copy of $B$. Across three machines, two of them on Wi-Fi, the compute phase falls by a factor of 3.0 at $n = 3000$ (4.50 to 1.49\,s), but the end-to-end time only by 1.4 (13.10 to 9.19\,s), because distribution and collection take 63--94\,\% of it. Three machines are still three times slower than the parallel method on one of them, and 2.2 times slower than one distributed worker on the coordinator's machine.
+Row-block distribution on Hazelcast scales the computation, but the end-to-end time scales much less. Across three machines, two of them on Wi-Fi, the compute phase falls by a factor of 3.0 at $n = 3000$ (4.50 to 1.49\,s), but the end-to-end time only by 1.4 (13.10 to 9.19\,s), because distribution and collection take 63--94\,\% of it. Three machines are still three times slower than the parallel method on one of them, and 2.2 times slower than one distributed worker on the coordinator's machine; and since every worker holds the whole of $B$, adding machines lowers the memory per machine only towards $8n^2$ bytes. The local execution separates the cost of the framework from that of the network. On one 6-core machine, the compute phase scales with the threads inside one worker almost like the parallel method, but much less across several worker JVMs, and the end-to-end time is always 1.1--2.7 times that of the parallel method with the same threads; the best layout is one worker with all cores (speedup 4.1 at $n = 3000$, against 5.3). There, distribution, collection and framework overhead take 2--27\,\% of the time, less for larger $n$; the rest is computation, which is slower in many single-threaded JVMs than in threads sharing one copy of $B$.
 
 \subsection{Hypotheses against the results}\label{sec:hyp}
 
@@ -280,7 +297,7 @@ Row-block distribution on Hazelcast scales the computation, but the end-to-end t
   \item[H2.] \textbf{Supported.} Distribution grows with $W$ (0.35 to 0.96\,s from 1 to 6 workers at $n = 3000$), and the end-to-end speedup stays below the compute speedup ($6\times1$: 2.17 against 2.47; three machines: 1.98 against 12.2). In experiment M the distribution time follows the data that cross the network, not $W$ itself: 4.84, 6.72 and 5.97\,s, because the third worker is local.
   \item[H3.] \textbf{Supported on one machine, partly over Wi-Fi.} The share of data movement falls with $n$ in every layout of experiment L ($6\times1$: 27.2, 15.4 and 12.5\,\% for $n = 1000$, 2000 and 3000). In experiment M it falls clearly with one machine (84, 68 and 63\,\%) and less with three (94, 85 and 84\,\%); with two it does not fall steadily (81, 85 and 80\,\%).
   \item[H4.] \textbf{Supported.} At equal threads the distributed method is 1.11--2.66 times slower than the parallel one, and among the layouts with $W\cdot T = 6$ fewer workers are faster at $n = 2000$ and 3000 (4.66, 5.98, 7.06 and 8.88\,s at $n = 3000$); at $n = 1000$, $2\times3$ and $3\times2$ are within the spread between launches, while $1\times6$ is still the fastest and $6\times1$ the slowest.
-  \item[H5.] \textbf{Supported.} The workers' summed live heap is 4--12\,\% above $(W+2)\cdot 8n^2$ and grows with $W$, up to 646\,MB for six workers against 218\,MB for one JVM; resident memory grows even more because of the per-JVM overhead.
+  \item[H5.] \textbf{Supported.} The workers' summed live heap is 4--12\,\% above $(W+2)\cdot 8n^2$ and grows with $W$: 227, 311 and 394\,MB with one, two and three machines at $n = 3000$, and up to 646\,MB for six workers on one machine, against 218\,MB for one JVM. Per worker it falls with $W$ (227 to 132\,MB across the machines), but never below the 72\,MB of $B$. Resident memory grows even more because of the per-JVM overhead.
   \item[H6.] \textbf{Supported for this network.} Over Wi-Fi, distribution and collection take 63--94\,\% of the time. Once the data have to cross the network anyway, three machines are faster than one, but no combination with a remote machine beats the desktop alone. A faster network was not tested.
 \end{itemize}
 
@@ -292,25 +309,26 @@ Row-block distribution on Hazelcast scales the computation, but the end-to-end t
 
 \paragraph{Imbalance.} Equal row blocks keep the slowest worker within 17\,\% of the fastest on one machine. With different machines they differ by a factor of 1.8--2.0, and the slowest sets the pace. At $n = 3000$ the slowest kernel with two and three machines (2.18 and 1.49\,s) is close to a half and a third of the time of the Windows laptop alone (4.50\,s), which points to that laptop as the slowest; the measurements store only the fastest and the slowest time, not which worker they belong to. Blocks proportional to the speed of each machine would shorten the compute phase, but that phase is only 16\,\% of the time with three machines at $n = 3000$.
 
-\paragraph{Memory.} Every worker needs the whole of $B$, so the matrix data held by the workers grows as $(W+2)\cdot 8n^2$; the measured live heap is close to that estimate. Resident memory grows much faster, because every worker is a complete JVM with its own runtime and Hazelcast instance.
+\paragraph{Memory.} Every worker needs the whole of $B$, so the matrix data held by the workers grows as $(W+2)\cdot 8n^2$, and the data of one worker, $8(n^2 + 2n^2/W)$, cannot fall below $8n^2$; the measured live heap is close to these estimates. This is the capacity limit of the row decomposition: it spreads the work, but not the memory needed for $B$, which a two-dimensional decomposition would also divide. Resident memory grows much faster than the data, because every worker is a complete JVM with its own runtime and Hazelcast instance, about 80 Java threads of which only 6 compute.
 
 \subsection{Limitations}
 
 \begin{itemize}
-  \item Experiment L runs every process on one machine: the workers share its cores, caches and memory bandwidth, and the loopback interface is not a network. It shows framework and process overhead, not network performance or multi-machine capacity.
+  \item Experiment M used three different machines (6, 8 and 6 cores, 6 threads used on each; two operating systems), so adding a worker changes the hardware as well as the number of workers, and the order in which they are added matters. With $W = 3$ one worker shares the desktop with the coordinator and receives its data over loopback: part of the gain over $W = 2$ comes from that, not from a third machine on the network.
+  \item Wi-Fi is slower and less stable than a wired network: with one machine at $n = 1000$ the launch medians range from 1.03 to 2.48\,s. Experiment M measures this home network, not a cluster interconnect.
+  \item The workers of experiment M stayed up during the whole session. Its launches are therefore independent for the coordinator but not for the workers, whose compiled code and heap carry over, and their peak resident memory is a running maximum. The resident memory of the Windows worker was not recorded, because it is read from \code{/proc}; its live heap was.
+  \item The runs with two and three machines were made on different days. The Linux laptop seems to have computed faster in the second (about 1.2\,s against 2.2\,s for half of the rows at $n = 3000$, if the kernel times are attributed as above), for a reason not identified, so small differences between the runs should not be interpreted.
+  \item Thread counts are Java threads only (not the JVM's native garbage-collection and JIT threads) and were recorded in experiment M only. CPU use per thread was not measured, so how much the Hazelcast threads compete with the kernel is not quantified.
   \item The row decomposition replicates $B$ on every worker; a two-dimensional decomposition (Cannon, SUMMA) would move less data and was not implemented.
   \item The phases are separated by barriers and all data passes through one coordinator; pipelining the phases or loading the inputs directly on the workers would change the end-to-end time.
   \item Network counters are machine-wide and include other traffic; no per-process network measurement or packet capture was made. CPU frequency, garbage-collection logs and Hazelcast internal metrics were not recorded.
   \item Three launches per configuration only roughly estimate the variation between launches. Sizes stop at $n = 3000$; inputs larger than one machine's memory were not attempted.
-  \item Experiment M used three different machines (6, 8 and 6 cores, 6 threads used on each; two operating systems), so adding a worker changes the hardware as well as the number of workers, and the order in which they are added matters. With $W = 3$ one worker shares the desktop with the coordinator and receives its data over loopback: part of the gain over $W = 2$ comes from that, not from a third machine on the network.
-  \item Wi-Fi is slower and less stable than a wired network: with one machine at $n = 1000$ the launch medians range from 1.03 to 2.48\,s. Experiment M measures this home network, not a cluster interconnect.
-  \item The runs with two and three machines were made on different days. The Linux laptop seems to have computed faster in the second (about 1.2\,s against 2.2\,s for half of the rows at $n = 3000$, if the kernel times are attributed as above), for a reason not identified, so small differences between the runs should not be interpreted.
-  \item The workers of experiment M stayed up between configurations, so their peak resident memory is a running maximum. The resident memory of the Windows worker was not recorded, because it is read from \code{/proc}; its live heap was.
+  \item Experiment L is a local execution, admitted by the assignment only with the instructor's permission. It runs every process on one machine: the workers share its cores, caches and memory bandwidth, and the loopback interface is not a network. It shows framework and process overhead, not network performance or multi-machine capacity.
 \end{itemize}
 
 \section{Conclusions}
 
-Within its scope (one 6-core desktop, two laptops on Wi-Fi, $n \le 3000$, a row decomposition and Hazelcast~5.7), the study establishes three things. First, the distributed method is correct and bit-identical to the sequential kernel in every layout. Second, on one machine it never beats the shared-memory parallel method: data movement through one coordinator costs 2--27\,\% of the time, and running several JVMs makes the computation itself slower, so a single worker with all cores is the best layout. Third, across machines the computation divides almost in proportion to the workers, but replicating $B$ over a slow network dominates: over Wi-Fi, three machines are 1.4 times faster than one remote machine at $n = 3000$, and three times slower than the parallel method on the desktop alone.
+Within its scope (one 6-core desktop, two laptops on Wi-Fi, $n \le 3000$, a row decomposition and Hazelcast~5.7), the study establishes three things. First, the distributed method is correct and bit-identical to the sequential kernel in every layout, with Linux and Windows workers. Second, across machines the computation divides almost in proportion to the workers, the slowest machine setting the pace, but replicating $B$ over a slow network dominates: over Wi-Fi, three machines are 1.4 times faster than one remote machine at $n = 3000$ and three times slower than the parallel method on the desktop alone, and every worker still needs the whole of $B$. Third, the local execution shows that the framework costs time even without a network: on one machine the distributed method never beats the shared-memory parallel method, because data movement through one coordinator costs 2--27\,\% of the time and running several JVMs makes the computation itself slower, so a single worker with all cores is the best layout.
 
 It remains unresolved whether a wired network or much larger matrices make several machines faster than one. Scaling the measured phases with the cost model ($n^3$ for the compute time saved, $n^2$ for the extra data movement) puts the point where the three machines would match the parallel method on the desktop near $n \approx 14\,000$ for this Wi-Fi network, an untested extrapolation. Also unresolved are the effect of a two-dimensional decomposition, which moves less data, and the cause of the slower computation of several single-threaded JVMs and of the single worker.
 
